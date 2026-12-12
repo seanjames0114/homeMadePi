@@ -575,3 +575,9 @@ body.role-guest .guest-readonly .item-rm,
 body.role-guest .guest-readonly .btn { pointer-events: none; opacity: .5; }
 body.role-guest .guest-readonly .uptime-rm,
 body.role-guest .guest-readonly .item-rm { display: none; }
+
+/* ── Weather forecast strip ──────────────────────────────────────────────────── */
+.wx-forecast { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--border); }
+.wx-day { text-align: center; font-size: .78rem; color: var(--muted); }
+.wx-day-icon { font-size: 1.1rem; margin: .15rem 0; }
+.wx-note { color: var(--subtle); font-size: .72rem; margin-top: .6rem; }

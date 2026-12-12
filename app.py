@@ -300,10 +300,42 @@ def spotify_control():
     return jsonify({"success": True})
 
 # ── Pi-hole ───────────────────────────────────────────────────────────────────
+# Pi-hole v6 (2025+) has a REST API at /api with session login; v5 used
+# /admin/api.php?auth=<token>. Try v6 first and fall back to v5.
+# For v6, set PIHOLE_API_TOKEN to an "app password" (Settings → Web interface / API).
+_pihole_sid = {"sid": None}
+
+def _pihole_v6(method: str, path: str, **kw):
+    """Call the v6 API, logging in (and retrying once) if needed. Returns a Response or None if not v6."""
+    for attempt in range(2):
+        headers = {"X-FTL-SID": _pihole_sid["sid"]} if _pihole_sid["sid"] else {}
+        r = requests.request(method, f"{PIHOLE_HOST}/api{path}", headers=headers, timeout=5, **kw)
+        if r.status_code == 404:
+            return None  # not a v6 install
+        if r.status_code != 401 or attempt == 1:
+            return r
+        auth = requests.post(f"{PIHOLE_HOST}/api/auth", json={"password": PIHOLE_API_TOKEN}, timeout=5)
+        if auth.status_code != 200:
+            return auth
+        _pihole_sid["sid"] = (auth.json().get("session") or {}).get("sid")
+    return None
+
 @app.route("/api/pihole/status")
 def pihole_status():
     try:
-        resp = requests.get(f"{PIHOLE_HOST}/admin/api.php?summary&auth={PIHOLE_API_TOKEN}", timeout=3)
+        r = _pihole_v6("GET", "/stats/summary")
+        if r is not None:
+            if r.status_code != 200:
+                return jsonify({"available": False, "reason": "auth_failed" if r.status_code == 401 else "error"})
+            d = r.json()
+            b = _pihole_v6("GET", "/dns/blocking")
+            blocking = b.json().get("blocking") if b is not None and b.status_code == 200 else "unknown"
+            q = d.get("queries", {})
+            return jsonify({"available": True, "status": "enabled" if blocking == "enabled" else "disabled",
+                "ads_blocked": q.get("blocked", 0), "ads_percentage": q.get("percent_blocked", 0),
+                "queries_today": q.get("total", 0),
+                "domains_blocked": d.get("gravity", {}).get("domains_being_blocked", 0)})
+        resp = requests.get(f"{PIHOLE_HOST}/admin/api.php?summaryRaw&auth={PIHOLE_API_TOKEN}", timeout=3)
         if resp.status_code == 200:
             d = resp.json()
             return jsonify({"available": True, "status": d.get("status", "unknown"),
@@ -311,7 +343,7 @@ def pihole_status():
                 "queries_today": d.get("dns_queries_today", 0), "domains_blocked": d.get("domains_being_blocked", 0)})
     except Exception:
         pass
-    return jsonify({"available": False})
+    return jsonify({"available": False, "reason": "unreachable"})
 
 @app.route("/api/pihole/toggle", methods=["POST"])
 def pihole_toggle():
@@ -320,12 +352,14 @@ def pihole_toggle():
     if action not in ("enable", "disable"):
         return jsonify({"error": "Invalid action"}), 400
     try:
-        resp = requests.get(f"{PIHOLE_HOST}/admin/api.php?{action}&auth={PIHOLE_API_TOKEN}", timeout=5)
-        if resp.status_code == 200:
+        r = _pihole_v6("POST", "/dns/blocking", json={"blocking": action == "enable"})
+        if r is None:
+            r = requests.get(f"{PIHOLE_HOST}/admin/api.php?{action}&auth={PIHOLE_API_TOKEN}", timeout=5)
+        if r.status_code == 200:
             return jsonify({"success": True})
+        return jsonify({"error": f"Pi-hole returned {r.status_code}"}), 502
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    return jsonify({"error": "Failed"}), 500
+        return jsonify({"error": str(e)}), 502
 
 # ── Weather ───────────────────────────────────────────────────────────────────
 @app.route("/api/weather")
@@ -400,6 +434,8 @@ def uptime_hosts():
         name, host = p.get("name", "").strip(), p.get("host", "").strip()
         if not name or not host:
             return jsonify({"error": "name and host required"}), 400
+        if host.startswith("-") or not re.fullmatch(r"[A-Za-z0-9.:\-]+", host):
+            return jsonify({"error": "Enter a plain IP address or hostname"}), 400
         hosts = load_json("uptime_hosts")
         hosts.append({"id": str(uuid.uuid4())[:8], "name": name, "host": host})
         save_json("uptime_hosts", hosts)
@@ -429,6 +465,10 @@ def ha_states():
     try:
         r = requests.get(f"{HOME_ASSISTANT_URL}/api/states",
                          headers=_ha_headers(), timeout=6)
+        if r.status_code == 401:
+            return jsonify({"error": "Home Assistant rejected HA_TOKEN — create a new long-lived token"})
+        if r.status_code != 200:
+            return jsonify({"error": f"Home Assistant returned {r.status_code}"})
         all_states = r.json()
         filtered = []
         for s in all_states:
@@ -527,40 +567,67 @@ def hue_register():
     return jsonify({"error": "Unknown error"}), 500
 
 # ── Kasa Smart Plugs ──────────────────────────────────────────────────────────
-if KASA_AVAILABLE:
-    async def _kasa_devices():
-        from kasa import Discover
-        devs = []
+KASA_USERNAME = os.environ.get("KASA_USERNAME", "")
+KASA_PASSWORD = os.environ.get("KASA_PASSWORD", "")
+
+def _kasa_creds() -> dict:
+    # Newer Kasa/Tapo firmware needs your TP-Link account login; older plugs ignore it.
+    return {"username": KASA_USERNAME, "password": KASA_PASSWORD} if KASA_USERNAME else {}
+
+def _kasa_info(dev) -> dict:
+    power = None
+    try:
+        from kasa import Module
+        if Module.Energy in dev.modules:
+            power = dev.modules[Module.Energy].current_consumption
+    except Exception:
+        pass
+    return {"ip": dev.host, "name": dev.alias, "on": dev.is_on, "model": dev.model, "power": power}
+
+async def _kasa_close(dev):
+    try:
+        await dev.disconnect()
+    except Exception:
+        pass
+
+async def _kasa_devices():
+    from kasa import Discover
+    devs, seen = [], set()
+    found = await Discover.discover(discovery_timeout=3, **_kasa_creds())
+    for ip, dev in found.items():
         try:
-            found = await Discover.discover(timeout=3)
-            for ip, dev in found.items():
-                try:
-                    await dev.update()
-                    devs.append({"ip": ip, "name": dev.alias, "is_on": dev.is_on, "model": dev.model})
-                except Exception:
-                    pass
-            found_ips = {d["ip"] for d in devs}
-            for ip in KASA_HOSTS:
-                if ip not in found_ips:
-                    try:
-                        from kasa import SmartPlug
-                        dev = SmartPlug(ip)
-                        await dev.update()
-                        devs.append({"ip": ip, "name": dev.alias, "is_on": dev.is_on, "model": dev.model})
-                    except Exception:
-                        pass
+            await dev.update()
+            devs.append(_kasa_info(dev)); seen.add(ip)
         except Exception:
             pass
-        return devs
+        finally:
+            await _kasa_close(dev)
+    for ip in KASA_HOSTS:
+        if ip in seen:
+            continue
+        dev = None
+        try:
+            dev = await Discover.discover_single(ip, discovery_timeout=3, **_kasa_creds())
+            if dev:
+                await dev.update()
+                devs.append(_kasa_info(dev))
+        except Exception:
+            pass
+        finally:
+            if dev:
+                await _kasa_close(dev)
+    return sorted(devs, key=lambda d: (d["name"] or "").lower())
 
-    async def _kasa_toggle(ip: str, turn_on: bool):
-        from kasa import SmartPlug
-        dev = SmartPlug(ip)
+async def _kasa_toggle(ip: str, turn_on: bool):
+    from kasa import Discover
+    dev = await Discover.discover_single(ip, discovery_timeout=3, **_kasa_creds())
+    if not dev:
+        raise RuntimeError(f"No Kasa device answered at {ip}")
+    try:
         await dev.update()
-        if turn_on:
-            await dev.turn_on()
-        else:
-            await dev.turn_off()
+        await (dev.turn_on() if turn_on else dev.turn_off())
+    finally:
+        await _kasa_close(dev)
 
 @app.route("/api/plugs")
 def get_plugs():
@@ -603,14 +670,16 @@ def calendar_events():
             if not dtstart:
                 continue
             dt = dtstart.dt
-            if isinstance(dt, date) and not isinstance(dt, datetime):
+            all_day = isinstance(dt, date) and not isinstance(dt, datetime)
+            if all_day:
                 dt = datetime(dt.year, dt.month, dt.day)
-            if getattr(dt, "tzinfo", None):
-                dt = dt.replace(tzinfo=None)
-            if now <= dt <= limit:
+            elif dt.tzinfo:
+                dt = dt.astimezone().replace(tzinfo=None)  # to the Pi's local time
+            if (dt.date() >= now.date() if all_day else dt >= now) and dt <= limit:
                 events.append({
                     "summary": str(comp.get("SUMMARY", "Untitled")),
                     "start": dt.isoformat(),
+                    "all_day": all_day,
                     "location": str(comp.get("LOCATION", "")),
                 })
         events.sort(key=lambda e: e["start"])
