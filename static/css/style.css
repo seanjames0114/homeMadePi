@@ -541,3 +541,37 @@ body.sidebar-collapsed .main { margin-left: var(--sidebar-collapsed); }
   .topbar { padding: 0 1rem; }
   .page { padding: 1rem; }
 }
+
+/* ── Auth: login page, role badge, guest read-only ──────────────────────────── */
+.login-body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1rem; }
+.login-card {
+  width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 2rem; display: flex; flex-direction: column; gap: .75rem;
+}
+.login-brand { display: flex; align-items: center; gap: .6rem; font-size: 1.2rem; font-weight: 600; margin-bottom: .75rem; }
+.login-brand i { color: var(--red); font-size: 1.5rem; }
+.login-label { font-size: .8rem; color: var(--muted); }
+.login-input {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); padding: .6rem .8rem; outline: none;
+}
+.login-input:focus { border-color: var(--accent); }
+.login-btn { justify-content: center; margin-top: .25rem; }
+.login-error { color: var(--red); font-size: .82rem; }
+.login-hint { color: var(--subtle); font-size: .75rem; line-height: 1.4; margin-top: .25rem; }
+
+.role-badge { display: inline-flex; align-items: center; gap: .35rem; font-size: .72rem; font-weight: 600; padding: .2rem .6rem; border-radius: 20px; }
+.role-badge-admin { background: rgba(124,58,237,.18); color: #a78bfa; }
+.role-badge-guest { background: rgba(5,150,105,.18); color: #34d399; }
+.logout-form { display: inline-flex; }
+
+body.role-guest .admin-only { display: none !important; }
+body.role-guest .guest-readonly input,
+body.role-guest .guest-readonly label.toggle,
+body.role-guest .guest-readonly .dc-temp-btn,
+body.role-guest .guest-readonly .dc-activate-btn,
+body.role-guest .guest-readonly .uptime-rm,
+body.role-guest .guest-readonly .item-rm,
+body.role-guest .guest-readonly .btn { pointer-events: none; opacity: .5; }
+body.role-guest .guest-readonly .uptime-rm,
+body.role-guest .guest-readonly .item-rm { display: none; }

@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import hmac
 import json
 import os
 import re
@@ -14,7 +15,7 @@ from pathlib import Path
 import psutil
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session
+from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 
 load_dotenv()
 
@@ -33,6 +34,14 @@ except ImportError:
 # ── Config ────────────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+)
+
+ADMIN_PASSWORD        = os.environ.get("ADMIN_PASSWORD", "")
+GUEST_PASSWORD        = os.environ.get("GUEST_PASSWORD", "")
 
 SPOTIFY_CLIENT_ID     = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_CLIENT_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
@@ -62,6 +71,79 @@ def save_json(name: str, data):
     tmp.write_text(json.dumps(data, indent=2))
     tmp.replace(DATA_DIR / f"{name}.json")
 
+# ── Auth ──────────────────────────────────────────────────────────────────────
+# Two roles:
+#   admin — full control of everything
+#   guest — can view every page, but the only thing they can change is Spotify
+_PUBLIC_ENDPOINTS = {"login", "static"}
+_GUEST_WRITE_PATHS = {"/api/spotify/control"}
+_ADMIN_ONLY_GET_PATHS = {"/api/spotify/auth", "/api/spotify/callback"}
+
+_login_failures: dict = {}  # ip -> (count, first_failure_time)
+_MAX_FAILURES, _LOCKOUT_SECS = 5, 300
+
+def _locked_out(ip: str) -> bool:
+    count, since = _login_failures.get(ip, (0, 0))
+    if time.time() - since > _LOCKOUT_SECS:
+        _login_failures.pop(ip, None)
+        return False
+    return count >= _MAX_FAILURES
+
+def _record_failure(ip: str):
+    count, since = _login_failures.get(ip, (0, time.time()))
+    if time.time() - since > _LOCKOUT_SECS:
+        count, since = 0, time.time()
+    _login_failures[ip] = (count + 1, since)
+
+def _password_matches(given: str, expected: str) -> bool:
+    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
+
+@app.before_request
+def require_login():
+    if request.endpoint in _PUBLIC_ENDPOINTS:
+        return None
+    role = session.get("role")
+    is_api = request.path.startswith("/api/")
+    if role not in ("admin", "guest"):
+        if is_api:
+            return jsonify({"error": "login_required"}), 401
+        return redirect(url_for("login"))
+    if role == "guest":
+        is_write = request.method not in ("GET", "HEAD", "OPTIONS")
+        if (is_write and request.path not in _GUEST_WRITE_PATHS) or request.path in _ADMIN_ONLY_GET_PATHS:
+            return jsonify({"error": "admin_only"}), 403
+    return None
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if not ADMIN_PASSWORD:
+        error = "No ADMIN_PASSWORD is set. Add one to .env and restart the dashboard."
+    elif request.method == "POST":
+        ip = request.remote_addr or "?"
+        if _locked_out(ip):
+            error = "Too many wrong attempts. Try again in a few minutes."
+        else:
+            pw = request.form.get("password", "")
+            role = ("admin" if _password_matches(pw, ADMIN_PASSWORD)
+                    else "guest" if _password_matches(pw, GUEST_PASSWORD)
+                    else None)
+            if role:
+                _login_failures.pop(ip, None)
+                session.clear()
+                session["role"] = role
+                session.permanent = True
+                return redirect(url_for("index"))
+            _record_failure(ip)
+            time.sleep(0.5)
+            error = "Wrong password."
+    return render_template("login.html", error=error, guest_enabled=bool(GUEST_PASSWORD)), (401 if error and request.method == "POST" else 200)
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
@@ -73,6 +155,7 @@ def index():
         hue_configured=bool(HUE_BRIDGE_IP and HUE_USERNAME),
         hue_bridge_ip=HUE_BRIDGE_IP,
         kasa_available=KASA_AVAILABLE,
+        role=session.get("role"),
     )
 
 # ── System ────────────────────────────────────────────────────────────────────
@@ -103,47 +186,64 @@ def system_stats():
     })
 
 # ── Spotify ───────────────────────────────────────────────────────────────────
+# Tokens are stored on the Pi (data/spotify_token.json) rather than in each
+# browser's cookie, so the admin connects the house account once and guests
+# can control it without logging in to Spotify themselves.
+def _load_spotify_token() -> dict:
+    data = load_json("spotify_token")
+    return data if isinstance(data, dict) else {}
+
+def _spotify_basic_auth() -> str:
+    return base64.b64encode(f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}".encode()).decode()
+
 @app.route("/api/spotify/auth")
 def spotify_auth():
     scope = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private"
+    state = secrets.token_hex(16)
+    session["spotify_oauth_state"] = state
     params = {"client_id": SPOTIFY_CLIENT_ID, "response_type": "code",
-              "redirect_uri": SPOTIFY_REDIRECT_URI, "scope": scope, "state": secrets.token_hex(16)}
+              "redirect_uri": SPOTIFY_REDIRECT_URI, "scope": scope, "state": state}
     return redirect("https://accounts.spotify.com/authorize?" + urllib.parse.urlencode(params))
 
 @app.route("/api/spotify/callback")
 def spotify_callback():
     code = request.args.get("code")
-    if not code:
-        return redirect("/?error=spotify_auth_failed")
-    auth = base64.b64encode(f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}".encode()).decode()
+    expected_state = session.pop("spotify_oauth_state", None)
+    if not code or not expected_state or request.args.get("state") != expected_state:
+        return redirect("/?error=spotify_auth_failed#media")
     resp = requests.post("https://accounts.spotify.com/api/token",
-        headers={"Authorization": f"Basic {auth}", "Content-Type": "application/x-www-form-urlencoded"},
+        headers={"Authorization": f"Basic {_spotify_basic_auth()}", "Content-Type": "application/x-www-form-urlencoded"},
         data={"grant_type": "authorization_code", "code": code, "redirect_uri": SPOTIFY_REDIRECT_URI},
         timeout=10)
     if resp.status_code == 200:
         td = resp.json()
-        session["spotify_access_token"] = td["access_token"]
-        session["spotify_refresh_token"] = td.get("refresh_token")
-        session["spotify_token_expires"] = time.time() + td["expires_in"]
-    return redirect("/")
+        save_json("spotify_token", {
+            "access_token": td["access_token"],
+            "refresh_token": td.get("refresh_token"),
+            "expires": time.time() + td["expires_in"],
+        })
+    return redirect("/#media")
 
 def _spotify_token():
-    if "spotify_access_token" not in session:
+    tok = _load_spotify_token()
+    if not tok.get("access_token"):
         return None
-    if time.time() > session.get("spotify_token_expires", 0) - 60:
-        refresh = session.get("spotify_refresh_token")
+    if time.time() > tok.get("expires", 0) - 60:
+        refresh = tok.get("refresh_token")
         if not refresh:
             return None
-        auth = base64.b64encode(f"{SPOTIFY_CLIENT_ID}:{SPOTIFY_CLIENT_SECRET}".encode()).decode()
         resp = requests.post("https://accounts.spotify.com/api/token",
-            headers={"Authorization": f"Basic {auth}", "Content-Type": "application/x-www-form-urlencoded"},
+            headers={"Authorization": f"Basic {_spotify_basic_auth()}", "Content-Type": "application/x-www-form-urlencoded"},
             data={"grant_type": "refresh_token", "refresh_token": refresh}, timeout=10)
         if resp.status_code != 200:
             return None
         td = resp.json()
-        session["spotify_access_token"] = td["access_token"]
-        session["spotify_token_expires"] = time.time() + td["expires_in"]
-    return session["spotify_access_token"]
+        tok["access_token"] = td["access_token"]
+        tok["expires"] = time.time() + td["expires_in"]
+        if td.get("refresh_token"):
+            tok["refresh_token"] = td["refresh_token"]
+        save_json("spotify_token", tok)
+    return tok["access_token"]
 
 @app.route("/api/spotify/current")
 def spotify_current():
@@ -554,4 +654,6 @@ def modify_list_item(listname, item_id):
     return jsonify({"success": True})
 
 if __name__ == "__main__":
+    if not ADMIN_PASSWORD:
+        print("WARNING: ADMIN_PASSWORD is not set in .env — nobody will be able to log in.")
     app.run(host="0.0.0.0", port=5000, debug=False)

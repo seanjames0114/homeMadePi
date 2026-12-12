@@ -9,6 +9,11 @@ function toast(msg, type = 'info', ms = 3000) {
 
 async function api(path, opts = {}) {
     const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+    if (r.status === 401 || r.status === 403) {
+        const body = await r.clone().json().catch(() => ({}));
+        if (body.error === 'login_required') { location.href = '/login'; throw new Error('Signed out'); }
+        if (body.error === 'admin_only') throw new Error('Guests can only control music');
+    }
     if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
     return r.json();
 }
@@ -170,38 +175,39 @@ async function togglePihole(enable) {
 
 /* ── Spotify ─────────────────────────────────────────────────────────────────── */
 let spotifyPoller = null;
+let spotifyState = {};
 
 async function fetchSpotify() {
     if (!SPOTIFY_CLIENT_ID) return;
     try {
         const d = await api('/api/spotify/current');
-        if (d.error === 'no_token') { showSpotifyAuth(); return; }
+        if (!d.authenticated) { showSpotifyAuth(); return; }
         if (d.error) { return; }
+        spotifyState = d;
 
         document.getElementById('spotify-auth').style.display   = 'none';
         document.getElementById('spotify-player').style.display = 'flex';
 
-        document.getElementById('track-name').textContent   = d.name || 'Not playing';
+        document.getElementById('track-name').textContent   = d.track  || 'Not playing';
         document.getElementById('track-artist').textContent = d.artist || '—';
         document.getElementById('track-album').textContent  = d.album  || '—';
         document.getElementById('spotify-device').textContent = d.device || '';
 
         const art = document.getElementById('album-art');
         const ph  = document.getElementById('album-placeholder');
-        if (d.image) { art.src = d.image; art.style.display = 'block'; ph.style.display = 'none'; }
-        else         { art.style.display = 'none'; ph.style.display = 'flex'; }
+        if (d.album_art) { art.src = d.album_art; art.style.display = 'block'; ph.style.display = 'none'; }
+        else             { art.style.display = 'none'; ph.style.display = 'flex'; }
 
-        const pct = d.duration ? (d.progress / d.duration) * 100 : 0;
+        const pct = d.duration_ms ? (d.progress_ms / d.duration_ms) * 100 : 0;
         document.getElementById('prog-fill').style.width = pct + '%';
-        document.getElementById('prog-current').textContent = msToTime(d.progress || 0);
-        document.getElementById('prog-total').textContent   = msToTime(d.duration || 0);
+        document.getElementById('prog-current').textContent = msToTime(d.progress_ms || 0);
+        document.getElementById('prog-total').textContent   = msToTime(d.duration_ms || 0);
 
-        const playIcon = document.getElementById('play-icon');
-        playIcon.className = d.is_playing ? 'fas fa-pause' : 'fas fa-play';
+        document.getElementById('play-icon').className = d.playing ? 'fas fa-pause' : 'fas fa-play';
 
         const vol = d.volume ?? 50;
-        document.getElementById('vol-slider').value       = vol;
-        document.getElementById('vol-value').textContent  = vol + '%';
+        document.getElementById('vol-slider').value      = vol;
+        document.getElementById('vol-value').textContent = vol + '%';
 
         document.getElementById('btn-shuffle').classList.toggle('active', !!d.shuffle);
         document.getElementById('btn-repeat').classList.toggle('active', d.repeat && d.repeat !== 'off');
@@ -221,8 +227,18 @@ function msToTime(ms) {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+const REPEAT_NEXT = { off: 'context', context: 'track', track: 'off' };
+
+function spotifyControl(payload) {
+    return api('/api/spotify/control', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 async function spotifyAction(action) {
-    try { await api('/api/spotify/' + action, { method: 'POST' }); setTimeout(fetchSpotify, 300); }
+    const payload = { action };
+    if (action === 'playpause') payload.action = spotifyState.playing ? 'pause' : 'play';
+    if (action === 'shuffle')   payload.value  = !spotifyState.shuffle;
+    if (action === 'repeat')    payload.value  = REPEAT_NEXT[spotifyState.repeat || 'off'];
+    try { await spotifyControl(payload); setTimeout(fetchSpotify, 300); }
     catch (e) { toast('Spotify: ' + e.message, 'error'); }
 }
 
@@ -230,7 +246,7 @@ let volTimer = null;
 function setVolume(val) {
     document.getElementById('vol-value').textContent = val + '%';
     clearTimeout(volTimer);
-    volTimer = setTimeout(() => api('/api/spotify/volume?vol=' + val, { method: 'POST' }).catch(() => {}), 400);
+    volTimer = setTimeout(() => spotifyControl({ action: 'volume', value: parseInt(val) }).catch(() => {}), 400);
 }
 
 /* ── Home Assistant device control ──────────────────────────────────────────── */

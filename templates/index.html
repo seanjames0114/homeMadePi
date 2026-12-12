@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
+<body class="role-{{ role }}">
 
 <!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
 <aside class="sidebar" id="sidebar">
@@ -61,6 +61,12 @@
                 <i class="fas fa-temperature-half"></i><span id="qs-temp-val">—</span>
             </div>
             <div class="status-dot"><i class="fas fa-circle"></i></div>
+            <span class="role-badge role-badge-{{ role }}" title="{{ 'Full control' if role == 'admin' else 'View only, plus music control' }}">
+                <i class="fas {{ 'fa-user-shield' if role == 'admin' else 'fa-user' }}"></i>{{ 'Admin' if role == 'admin' else 'Guest' }}
+            </span>
+            <form method="post" action="/logout" class="logout-form">
+                <button type="submit" class="hdr-btn" title="Sign out"><i class="fas fa-right-from-bracket"></i></button>
+            </form>
         </div>
     </header>
 
@@ -115,7 +121,7 @@
                 <div class="card-header">
                     <i class="fas fa-shield-halved" style="color:#dc2626"></i>
                     <span>Ad Blocker</span>
-                    <label class="toggle">
+                    <label class="toggle admin-only">
                         <input type="checkbox" id="pihole-toggle" onchange="togglePihole(this.checked)">
                         <span class="toggle-track"><span class="toggle-thumb"></span></span>
                     </label>
@@ -154,8 +160,10 @@
                 <div class="spotify-auth" id="spotify-auth">
                     <div style="font-size:4rem;color:#1DB954"><i class="fab fa-spotify"></i></div>
                     <p style="color:var(--muted);font-size:.88rem;text-align:center;max-width:200px">Control your Spotify playback from anywhere on your network</p>
-                    {% if spotify_client_id %}
+                    {% if spotify_client_id and role == 'admin' %}
                     <a href="/api/spotify/auth" class="btn btn-spotify"><i class="fab fa-spotify"></i> Connect Spotify</a>
+                    {% elif spotify_client_id %}
+                    <p style="font-size:.85rem;color:var(--muted);text-align:center">Spotify isn't connected yet. Ask an admin to connect it.</p>
                     {% else %}
                     <p style="font-size:.8rem;color:var(--subtle);text-align:center">Add <code>SPOTIFY_CLIENT_ID</code> to .env</p>
                     {% endif %}
@@ -206,7 +214,7 @@
     </section>
 
     <!-- ══ PAGE: Smart Home ═══════════════════════════════════════════════ -->
-    <section class="page" id="page-smarthome">
+    <section class="page guest-readonly" id="page-smarthome">
 
         {% if ha_token_set %}
         <!-- ── HA connected ─────────────────────────────────────────── -->
@@ -294,14 +302,14 @@
     <!-- ══ PAGE: Network ══════════════════════════════════════════════════ -->
     <section class="page" id="page-network">
         <!-- Uptime monitors -->
-        <div class="card mb">
+        <div class="card mb guest-readonly">
             <div class="card-header">
                 <i class="fas fa-heart-pulse" style="color:#dc2626"></i>
                 <span>Uptime Monitor</span>
                 <button class="hdr-btn" onclick="fetchUptime()"><i class="fas fa-rotate"></i></button>
             </div>
             <div id="uptime-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
-            <form class="add-row" onsubmit="addUptimeHost(event)">
+            <form class="add-row admin-only" onsubmit="addUptimeHost(event)">
                 <input type="text" id="uptime-name" placeholder="Name (e.g. Router)" required>
                 <input type="text" id="uptime-host" placeholder="IP or hostname" required>
                 <button type="submit" class="btn btn-sm"><i class="fas fa-plus"></i> Add</button>
@@ -334,12 +342,12 @@
             </div>
 
             <!-- Lists -->
-            <div class="lists-col">
+            <div class="lists-col guest-readonly">
                 <!-- Todo -->
                 <div class="card">
                     <div class="card-header"><i class="fas fa-check-square" style="color:#7c3aed"></i><span>To-Do</span></div>
                     <div id="todo-list" class="list-items"></div>
-                    <form class="add-row" onsubmit="addListItem('todo', event)">
+                    <form class="add-row admin-only" onsubmit="addListItem('todo', event)">
                         <input type="text" id="todo-input" placeholder="Add task…">
                         <button type="submit" class="btn btn-sm"><i class="fas fa-plus"></i></button>
                     </form>
@@ -349,7 +357,7 @@
                 <div class="card">
                     <div class="card-header"><i class="fas fa-basket-shopping" style="color:#059669"></i><span>Groceries</span></div>
                     <div id="grocery-list" class="list-items"></div>
-                    <form class="add-row" onsubmit="addListItem('grocery', event)">
+                    <form class="add-row admin-only" onsubmit="addListItem('grocery', event)">
                         <input type="text" id="grocery-input" placeholder="Add item…">
                         <button type="submit" class="btn btn-sm"><i class="fas fa-plus"></i></button>
                     </form>
@@ -368,6 +376,8 @@
     const HUE_CONFIGURED    = {{ hue_configured | tojson }};
     const KASA_AVAILABLE    = {{ kasa_available | tojson }};
     const HA_TOKEN_SET      = {{ ha_token_set | tojson }};
+    const ROLE              = {{ role | tojson }};
+    const IS_ADMIN          = ROLE === 'admin';
 </script>
 <script src="/static/js/app.js"></script>
 </body>

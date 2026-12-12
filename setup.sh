@@ -9,9 +9,13 @@ if [ ! -f .env ]; then
     cp .env.example .env
     SECRET=$(python3 -c "import secrets; print(secrets.token_hex(32))")
     sed -i "s/change-me-to-a-random-secret/$SECRET/" .env
-    echo "==> Created .env — add your Spotify credentials to enable music control"
+    echo "==> Created .env"
+    echo "    IMPORTANT: set ADMIN_PASSWORD (and optionally GUEST_PASSWORD) in .env before starting"
 else
     echo "==> .env already exists"
+    if ! grep -q "^ADMIN_PASSWORD=." .env; then
+        echo "    IMPORTANT: add ADMIN_PASSWORD=... (and optionally GUEST_PASSWORD=...) to .env — login is now required"
+    fi
 fi
 
 if [ "$1" = "--service" ]; then
