@@ -27,8 +27,43 @@ function tickClock() {
 setInterval(tickClock, 1000);
 tickClock();
 
+/* ── Overview greeting & stat strip ─────────────────────────────────────────── */
+function updateOverviewGreeting() {
+    const name = localStorage.getItem('userName') || 'Home';
+    const el = document.getElementById('overview-greet-name');
+    if (el) el.textContent = name;
+    const hour = new Date().getHours();
+    const label = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const labelEl = el && el.previousElementSibling;
+    if (labelEl) labelEl.textContent = label;
+}
+
+async function loadStatStrip() {
+    // Devices on stat — pull from HA if available
+    try {
+        const data = await api('/api/ha/states');
+        const devicesOn = data.filter(e => e.state === 'on').length;
+        const el = document.getElementById('stat-devices-on');
+        if (el) el.textContent = devicesOn;
+    } catch {}
+    // Temp + humidity from sensor entities (if available)
+    try {
+        const data = await api('/api/ha/states');
+        const temp = data.find(e => e.entity_id.startsWith('sensor.') && e.attributes && e.attributes.unit_of_measurement === '°F');
+        const hum  = data.find(e => e.entity_id.startsWith('sensor.') && e.attributes && e.attributes.device_class === 'humidity');
+        if (temp) {
+            const el = document.getElementById('stat-temp');
+            if (el) el.textContent = parseFloat(temp.state).toFixed(0) + '°';
+        }
+        if (hum) {
+            const el = document.getElementById('stat-humidity');
+            if (el) el.textContent = parseFloat(hum.state).toFixed(0) + '%';
+        }
+    } catch {}
+}
+
 /* ── Sidebar navigation ──────────────────────────────────────────────────────── */
-const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant', floorplan: 'Floor Plan', routines: 'Routines' };
+const PAGE_TITLES ={ overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant', floorplan: 'Floor Plan', routines: 'Routines' };
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -47,6 +82,7 @@ function showPage(id) {
     if (id === 'ai')        { initAIChat(); _updateChatNameLabel(); }
     if (id === 'floorplan') { fetchFloorPlan(); }
     if (id === 'routines')  { fetchRoutines(); }
+    if (id === 'overview')  { updateOverviewGreeting(); loadStatStrip(); }
 }
 
 document.querySelectorAll('.nav-link').forEach(link => {
@@ -83,6 +119,11 @@ async function fetchSystem() {
         const temp = d.cpu_temp;
         const tempPct = temp != null ? Math.min(temp / 85, 1) * 100 : 0;
 
+        // Bar widths (new design)
+        const setBar = (id, pct) => { const el = document.getElementById(id); if (el) el.style.width = Math.min(pct, 100) + '%'; };
+        setBar('b-cpu', cpu); setBar('b-ram', ram); setBar('b-disk', disk);
+
+        // Legacy gauge arcs (kept for compatibility if still in DOM)
         setGauge('g-cpu',  cpu);
         setGauge('g-ram',  ram);
         setGauge('g-disk', disk);
@@ -91,10 +132,12 @@ async function fetchSystem() {
         document.getElementById('v-cpu').textContent  = cpu.toFixed(0) + '%';
         document.getElementById('v-ram').textContent  = ram.toFixed(0) + '%';
         document.getElementById('v-disk').textContent = disk.toFixed(0) + '%';
-        document.getElementById('v-temp').textContent = temp != null ? temp.toFixed(1) + '°' : '—';
+        document.getElementById('v-temp').textContent = temp != null ? temp.toFixed(1) + '°C' : '—';
 
-        document.getElementById('v-ram-detail').textContent = d.ram_used != null ? `${(d.ram_used/1024).toFixed(1)} / ${(d.ram_total/1024).toFixed(1)} GB` : '—';
-        document.getElementById('v-disk-detail').textContent = d.disk_used != null ? `${(d.disk_used).toFixed(0)} / ${(d.disk_total).toFixed(0)} GB` : '—';
+        const ramDetail = document.getElementById('v-ram-detail');
+        if (ramDetail) ramDetail.textContent = d.ram_used != null ? `${(d.ram_used/1024).toFixed(1)} / ${(d.ram_total/1024).toFixed(1)} GB` : '—';
+        const diskDetail = document.getElementById('v-disk-detail');
+        if (diskDetail) diskDetail.textContent = d.disk_used != null ? `${(d.disk_used).toFixed(0)} / ${(d.disk_total).toFixed(0)} GB` : '—';
 
         // Navbar + sidebar stats
         document.getElementById('qs-cpu-val').textContent  = cpu.toFixed(0) + '%';
@@ -170,6 +213,8 @@ async function fetchPihole() {
 }
 fetchPihole();
 setInterval(fetchPihole, 30000);
+updateOverviewGreeting();
+loadStatStrip();
 
 async function togglePihole(enable) {
     try {
