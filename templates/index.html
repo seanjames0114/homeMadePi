@@ -44,6 +44,10 @@
             <div class="nav-icon"><i class="fas fa-calendar-days"></i></div>
             <span class="nav-label">Planner</span>
         </a>
+        <a class="nav-link" data-page="ai">
+            <div class="nav-icon"><i class="fas fa-sparkles"></i></div>
+            <span class="nav-label">AI Assistant</span>
+        </a>
     </nav>
 
     <div class="sidebar-footer-status">
@@ -388,6 +392,54 @@
         </div>
     </section>
 
+    <!-- ══ PAGE: AI Assistant ═══════════════════════════════════════════════ -->
+    <section class="page" id="page-ai">
+        {% if ai_configured %}
+        <div class="chat-wrap">
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-welcome">
+                    <div class="chat-welcome-icon"><i class="fas fa-sparkles"></i></div>
+                    <div class="chat-welcome-title">AI Home Assistant</div>
+                    <div class="chat-welcome-sub">Control devices with natural language</div>
+                </div>
+                <div class="chat-suggestions" id="chat-suggestions">
+                    <button class="chat-sug" onclick="useSuggestion(this)">Turn off all lights</button>
+                    <button class="chat-sug" onclick="useSuggestion(this)">Set humidifier to 55%</button>
+                    <button class="chat-sug" onclick="useSuggestion(this)">What's the temperature outside?</button>
+                    <button class="chat-sug" onclick="useSuggestion(this)">Activate bedtime scene</button>
+                    <button class="chat-sug" onclick="useSuggestion(this)">Dim the living room lights to 30%</button>
+                    <button class="chat-sug" onclick="useSuggestion(this)">What's the air quality in my apartment?</button>
+                </div>
+            </div>
+            <div class="chat-input-bar">
+                <input type="text" id="chat-input" placeholder="Ask me to control your home…" autocomplete="off">
+                <button id="chat-send" onclick="sendChat()"><i class="fas fa-arrow-up"></i></button>
+            </div>
+        </div>
+        {% else %}
+        <div class="ha-setup-card">
+            <div class="ha-setup-icon" style="background:rgba(191,90,242,.12);color:var(--ios-purple)"><i class="fas fa-sparkles"></i></div>
+            <h2>Set up AI Assistant</h2>
+            <p>Add a Claude API key to enable natural language control of your smart home — ask it to turn off lights, set your humidifier, check sensors, and more.</p>
+            <div class="ha-setup-steps">
+                <div class="ha-step">
+                    <div class="ha-step-num" style="background:rgba(191,90,242,.15);color:var(--ios-purple)">1</div>
+                    <div>Go to <strong>console.anthropic.com</strong> → <strong>API Keys</strong> → create a key</div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num" style="background:rgba(191,90,242,.15);color:var(--ios-purple)">2</div>
+                    <div>Add to <code>.env</code>: <code>ANTHROPIC_API_KEY=sk-ant-...</code></div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num" style="background:rgba(191,90,242,.15);color:var(--ios-purple)">3</div>
+                    <div>Restart: <code>python3 app.py</code></div>
+                </div>
+            </div>
+            <div class="ha-setup-also">Uses <strong>Claude Haiku</strong> (~$0.001 per conversation — extremely cheap)</div>
+        </div>
+        {% endif %}
+    </section>
+
 </div><!-- /main -->
 
 <!-- ── Bottom Tab Bar (iPhone) ──────────────────────────────────────────────── -->
@@ -408,6 +460,9 @@
         <button class="tab-item" data-page="planner">
             <i class="fas fa-calendar-days"></i><span>Planner</span>
         </button>
+        <button class="tab-item" data-page="ai">
+            <i class="fas fa-sparkles"></i><span>AI</span>
+        </button>
     </div>
 </nav>
 
@@ -418,6 +473,8 @@
     const HUE_CONFIGURED    = {{ hue_configured | tojson }};
     const KASA_AVAILABLE    = {{ kasa_available | tojson }};
     const HA_TOKEN_SET      = {{ ha_token_set | tojson }};
+    const AI_CONFIGURED     = {{ ai_configured | tojson }};
+    const DASHBOARD_USER    = {{ dashboard_user | tojson }};
 </script>
 <script src="/static/js/app.js"></script>
 </body>

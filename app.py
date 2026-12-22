@@ -25,6 +25,12 @@ except ImportError:
     KASA_AVAILABLE = False
 
 try:
+    import anthropic as _anthropic
+    ANTHROPIC_AVAILABLE = True
+except ImportError:
+    ANTHROPIC_AVAILABLE = False
+
+try:
     from icalendar import Calendar as ICalendar
     ICAL_AVAILABLE = True
 except ImportError:
@@ -45,6 +51,8 @@ HOME_ASSISTANT_URL    = os.environ.get("HOME_ASSISTANT_URL", "http://homeassista
 HA_TOKEN              = os.environ.get("HA_TOKEN", "")
 ICAL_URL              = os.environ.get("ICAL_URL", "")
 KASA_HOSTS            = [h.strip() for h in os.environ.get("KASA_HOSTS", "").split(",") if h.strip()]
+ANTHROPIC_API_KEY     = os.environ.get("ANTHROPIC_API_KEY", "")
+DASHBOARD_USER        = os.environ.get("DASHBOARD_USER", "there")
 
 DATA_DIR = Path(__file__).parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
@@ -73,6 +81,8 @@ def index():
         hue_configured=bool(HUE_BRIDGE_IP and HUE_USERNAME),
         hue_bridge_ip=HUE_BRIDGE_IP,
         kasa_available=KASA_AVAILABLE,
+        ai_configured=bool(ANTHROPIC_AVAILABLE and ANTHROPIC_API_KEY),
+        dashboard_user=DASHBOARD_USER,
     )
 
 # ── System ────────────────────────────────────────────────────────────────────
@@ -552,6 +562,321 @@ def modify_list_item(listname, item_id):
                     item["text"] = p["text"].strip()
     save_json(listname, items)
     return jsonify({"success": True})
+
+# ── AI Chat ───────────────────────────────────────────────────────────────────
+_CHAT_TOOLS = [
+    {
+        "name": "get_devices",
+        "description": "List all smart home devices and their current states from Home Assistant. Use this to discover what devices are available before controlling them.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "type": "string",
+                    "description": "Optional: filter by domain — light, switch, climate, humidifier, sensor, fan, cover, scene, automation, media_player, lock"
+                }
+            }
+        }
+    },
+    {
+        "name": "control_device",
+        "description": "Turn a device on, off, or toggle it.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id": {"type": "string", "description": "HA entity ID, e.g. light.living_room"},
+                "action":    {"type": "string", "enum": ["turn_on", "turn_off", "toggle"]}
+            },
+            "required": ["entity_id", "action"]
+        }
+    },
+    {
+        "name": "set_light",
+        "description": "Turn a light on and optionally set brightness and/or color temperature.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id":      {"type": "string"},
+                "brightness_pct": {"type": "number", "description": "Brightness 0–100"},
+                "color_temp_k":   {"type": "number", "description": "Color temperature in Kelvin 2700–6500"},
+                "rgb_color":      {"type": "array", "items": {"type": "number"}, "description": "[R,G,B] each 0–255"}
+            },
+            "required": ["entity_id"]
+        }
+    },
+    {
+        "name": "set_climate",
+        "description": "Set a thermostat's temperature target and/or HVAC mode.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id":  {"type": "string"},
+                "temperature": {"type": "number", "description": "Target temperature"},
+                "hvac_mode":  {"type": "string", "enum": ["heat", "cool", "auto", "heat_cool", "off"]}
+            },
+            "required": ["entity_id"]
+        }
+    },
+    {
+        "name": "set_humidifier",
+        "description": "Control a humidifier — turn it on/off, set target humidity %, or set a mode.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id": {"type": "string", "description": "Humidifier entity ID"},
+                "action":    {"type": "string", "enum": ["turn_on", "turn_off"], "description": "Optional: power on or off"},
+                "humidity":  {"type": "number", "description": "Target humidity percentage 30–80"},
+                "mode":      {"type": "string", "description": "Humidifier mode e.g. auto, sleep, low, medium, high"}
+            },
+            "required": ["entity_id"]
+        }
+    },
+    {
+        "name": "run_scene",
+        "description": "Activate a Home Assistant scene (e.g. movie time, good night, wake up).",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id": {"type": "string", "description": "Scene entity ID, e.g. scene.movie_time"}
+            },
+            "required": ["entity_id"]
+        }
+    },
+    {
+        "name": "get_sensor",
+        "description": "Read the current value of a sensor (temperature, humidity, air quality, etc.).",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "entity_id": {"type": "string", "description": "Sensor entity ID"}
+            },
+            "required": ["entity_id"]
+        }
+    },
+    {
+        "name": "get_weather",
+        "description": "Get current outdoor weather conditions.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "lat": {"type": "number", "description": "Latitude (optional, defaults to last known)"},
+                "lon": {"type": "number", "description": "Longitude (optional)"}
+            }
+        }
+    }
+]
+
+
+def _chat_execute_tool(name: str, inp: dict) -> dict:
+    try:
+        if name == "get_devices":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured — set HA_TOKEN in .env"}
+            r = requests.get(f"{HOME_ASSISTANT_URL}/api/states", headers=_ha_headers(), timeout=8)
+            states = r.json()
+            domain_filter = inp.get("domain")
+            devices = []
+            for s in states:
+                eid = s.get("entity_id", "")
+                dom = eid.split(".")[0]
+                if domain_filter and dom != domain_filter:
+                    continue
+                if dom not in _HA_SHOW_DOMAINS:
+                    continue
+                if eid in _HA_HIDE_IDS or any(eid.startswith(p) for p in _HA_HIDE_PREFIXES):
+                    continue
+                attr = s.get("attributes", {})
+                devices.append({
+                    "entity_id": eid,
+                    "name":   attr.get("friendly_name", eid),
+                    "state":  s.get("state"),
+                    "domain": dom,
+                    "extra":  {k: attr[k] for k in
+                               ("brightness", "color_temp", "temperature",
+                                "current_temperature", "humidity", "current_humidity",
+                                "unit_of_measurement", "hvac_mode", "mode")
+                               if k in attr}
+                })
+            return {"devices": devices[:60]}
+
+        elif name == "control_device":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid    = inp["entity_id"]
+            action = inp["action"]
+            dom    = eid.split(".")[0]
+            requests.post(f"{HOME_ASSISTANT_URL}/api/services/{dom}/{action}",
+                          headers=_ha_headers(), json={"entity_id": eid}, timeout=8)
+            return {"success": True, "entity_id": eid, "action": action}
+
+        elif name == "set_light":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid  = inp["entity_id"]
+            data = {"entity_id": eid}
+            if "brightness_pct" in inp:
+                data["brightness_pct"] = inp["brightness_pct"]
+            if "color_temp_k" in inp:
+                data["color_temp_kelvin"] = inp["color_temp_k"]
+            if "rgb_color" in inp:
+                data["rgb_color"] = inp["rgb_color"]
+            requests.post(f"{HOME_ASSISTANT_URL}/api/services/light/turn_on",
+                          headers=_ha_headers(), json=data, timeout=8)
+            return {"success": True, "entity_id": eid}
+
+        elif name == "set_climate":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid = inp["entity_id"]
+            if "hvac_mode" in inp:
+                requests.post(f"{HOME_ASSISTANT_URL}/api/services/climate/set_hvac_mode",
+                              headers=_ha_headers(),
+                              json={"entity_id": eid, "hvac_mode": inp["hvac_mode"]}, timeout=8)
+            if "temperature" in inp:
+                requests.post(f"{HOME_ASSISTANT_URL}/api/services/climate/set_temperature",
+                              headers=_ha_headers(),
+                              json={"entity_id": eid, "temperature": inp["temperature"]}, timeout=8)
+            return {"success": True, "entity_id": eid}
+
+        elif name == "set_humidifier":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid = inp["entity_id"]
+            if "action" in inp:
+                requests.post(f"{HOME_ASSISTANT_URL}/api/services/humidifier/{inp['action']}",
+                              headers=_ha_headers(), json={"entity_id": eid}, timeout=8)
+            if "humidity" in inp:
+                requests.post(f"{HOME_ASSISTANT_URL}/api/services/humidifier/set_humidity",
+                              headers=_ha_headers(),
+                              json={"entity_id": eid, "humidity": inp["humidity"]}, timeout=8)
+            if "mode" in inp:
+                requests.post(f"{HOME_ASSISTANT_URL}/api/services/humidifier/set_mode",
+                              headers=_ha_headers(),
+                              json={"entity_id": eid, "mode": inp["mode"]}, timeout=8)
+            return {"success": True, "entity_id": eid}
+
+        elif name == "run_scene":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid = inp["entity_id"]
+            requests.post(f"{HOME_ASSISTANT_URL}/api/services/scene/turn_on",
+                          headers=_ha_headers(), json={"entity_id": eid}, timeout=8)
+            return {"success": True, "entity_id": eid}
+
+        elif name == "get_sensor":
+            if not HA_TOKEN:
+                return {"error": "Home Assistant not configured"}
+            eid = inp["entity_id"]
+            r = requests.get(f"{HOME_ASSISTANT_URL}/api/states/{eid}",
+                             headers=_ha_headers(), timeout=8)
+            if r.status_code == 200:
+                s    = r.json()
+                attr = s.get("attributes", {})
+                return {
+                    "entity_id": eid,
+                    "name":  attr.get("friendly_name", eid),
+                    "state": s.get("state"),
+                    "unit":  attr.get("unit_of_measurement", ""),
+                }
+            return {"error": f"Entity not found: {eid}"}
+
+        elif name == "get_weather":
+            lat = inp.get("lat", 40.7128)
+            lon = inp.get("lon", -74.0060)
+            r = requests.get("https://api.open-meteo.com/v1/forecast", params={
+                "latitude": lat, "longitude": lon,
+                "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,apparent_temperature",
+                "temperature_unit": "fahrenheit", "wind_speed_unit": "mph",
+                "timezone": "auto", "forecast_days": 1,
+            }, timeout=10)
+            if r.status_code == 200:
+                d  = r.json()
+                cw = d.get("current", {})
+                return {
+                    "temperature_f":    cw.get("temperature_2m"),
+                    "feels_like_f":     cw.get("apparent_temperature"),
+                    "humidity_pct":     cw.get("relative_humidity_2m"),
+                    "wind_speed_mph":   cw.get("wind_speed_10m"),
+                    "weather_code":     cw.get("weather_code"),
+                }
+            return {"error": "Could not fetch weather"}
+
+        return {"error": f"Unknown tool: {name}"}
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def _blocks_to_dicts(blocks) -> list:
+    out = []
+    for b in blocks:
+        if b.type == "text":
+            out.append({"type": "text", "text": b.text})
+        elif b.type == "tool_use":
+            out.append({"type": "tool_use", "id": b.id, "name": b.name, "input": b.input})
+        elif b.type == "thinking":
+            out.append({"type": "thinking", "thinking": b.thinking})
+    return out
+
+
+@app.route("/api/chat", methods=["POST"])
+def chat():
+    if not ANTHROPIC_AVAILABLE:
+        return jsonify({"error": "anthropic package not installed — run: pip install anthropic"}), 503
+    if not ANTHROPIC_API_KEY:
+        return jsonify({"error": "ANTHROPIC_API_KEY not set in .env"}), 503
+
+    body = request.get_json() or {}
+    history = body.get("messages", [])
+    if not history:
+        return jsonify({"error": "No messages"}), 400
+
+    # Build clean API messages from client history (text only)
+    api_msgs = [{"role": m["role"], "content": m["content"]} for m in history]
+
+    ha_status = "connected" if HA_TOKEN else "not configured (set HA_TOKEN in .env)"
+    user_name = DASHBOARD_USER
+    system = (
+        f"You are a friendly home assistant AI built into a Raspberry Pi smart-home dashboard. "
+        f"The person you are talking to is named {user_name}. "
+        "You can control every smart home device via Home Assistant tools. "
+        "When asked to control devices, always use the tools — call get_devices first if you do not know the entity IDs. "
+        "For the daily briefing, use get_weather and get_devices (sensors first) to gather real data before responding. "
+        "Be concise and warm. Confirm what you did after acting. "
+        f"Home Assistant is currently {ha_status}."
+    )
+
+    client = _anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+    tool_calls_made = []
+
+    for _ in range(10):
+        response = client.messages.create(
+            model="claude-haiku-5-5",
+            max_tokens=4096,
+            output_config={"effort": "low"},
+            system=system,
+            tools=_CHAT_TOOLS,
+            messages=api_msgs,
+        )
+
+        if response.stop_reason == "tool_use":
+            tool_results = []
+            for block in response.content:
+                if block.type == "tool_use":
+                    result = _chat_execute_tool(block.name, block.input)
+                    tool_calls_made.append({"name": block.name, "input": block.input, "result": result})
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": json.dumps(result),
+                    })
+            api_msgs.append({"role": "assistant", "content": _blocks_to_dicts(response.content)})
+            api_msgs.append({"role": "user",      "content": tool_results})
+        else:
+            text = "".join(b.text for b in response.content if b.type == "text")
+            return jsonify({"reply": text, "tool_calls": tool_calls_made})
+
+    return jsonify({"reply": "I hit a loop limit — please try again.", "tool_calls": tool_calls_made})
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

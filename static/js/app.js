@@ -28,7 +28,7 @@ setInterval(tickClock, 1000);
 tickClock();
 
 /* ── Sidebar navigation ──────────────────────────────────────────────────────── */
-const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner' };
+const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant' };
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -44,6 +44,7 @@ function showPage(id) {
     }
     if (id === 'network')   { fetchDevices(); fetchUptime(); }
     if (id === 'planner')   { fetchCalendar(); fetchList('todo'); fetchList('grocery'); }
+    if (id === 'ai')        { initAIChat(); }
 }
 
 document.querySelectorAll('.nav-link').forEach(link => {
@@ -737,3 +738,138 @@ async function deleteListItem(name, id) {
         document.getElementById(`item-${name}-${id}`)?.remove();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
 }
+
+/* ── AI Chat ─────────────────────────────────────────────────────────────────── */
+let _chatHistory   = [];   // [{role, content}] — text only
+let _chatInitiated = false;
+
+function initAIChat() {
+    if (!AI_CONFIGURED) return;
+    if (_chatInitiated) return;
+    _chatInitiated = true;
+    // Hidden auto-briefing on first open
+    const briefingMsg =
+        `Give ${DASHBOARD_USER} a quick morning briefing. ` +
+        `Check the weather and any available sensors (temperature, humidity, air quality). ` +
+        `Then summarise what's on for the home today in 3–4 bullet points. Keep it warm and brief.`;
+    _sendChatMessage(briefingMsg, /* hidden */ true);
+}
+
+async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const text  = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    _sendChatMessage(text, false);
+}
+
+async function _sendChatMessage(text, hidden) {
+    const send = document.getElementById('chat-send');
+    if (send) send.disabled = true;
+
+    // Hide suggestion chips once a message is sent
+    const sug = document.getElementById('chat-suggestions');
+    if (sug) sug.style.display = 'none';
+
+    if (!hidden) _appendBubble('user', text);
+    _chatHistory.push({ role: 'user', content: text });
+
+    if (hidden) {
+        const lbl = document.createElement('div');
+        lbl.className = 'chat-briefing-label';
+        lbl.textContent = "Today's Briefing";
+        document.getElementById('chat-messages')?.appendChild(lbl);
+    }
+
+    const typing = _appendTyping();
+
+    try {
+        const r = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: _chatHistory }),
+        });
+        const d = await r.json();
+        typing.remove();
+
+        if (d.tool_calls && d.tool_calls.length) {
+            d.tool_calls.forEach(tc => _appendToolChip(tc));
+        }
+
+        const reply = d.reply || d.error || 'No response';
+        _appendBubble('assistant', reply);
+        if (d.reply) _chatHistory.push({ role: 'assistant', content: d.reply });
+    } catch (e) {
+        typing.remove();
+        _appendBubble('assistant', 'Error: ' + e.message);
+    }
+
+    if (send) send.disabled = false;
+    _scrollChat();
+}
+
+function useSuggestion(btn) {
+    const input = document.getElementById('chat-input');
+    if (input) {
+        input.value = btn.textContent;
+        sendChat();
+    }
+}
+
+function _appendBubble(role, text) {
+    const msgs = document.getElementById('chat-messages');
+    if (!msgs) return;
+    const div = document.createElement('div');
+    div.className = `chat-bubble ${role}`;
+    // Render simple markdown-ish: **bold**, bullet lists
+    div.innerHTML = text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    msgs.appendChild(div);
+    _scrollChat();
+    return div;
+}
+
+function _appendTyping() {
+    const msgs = document.getElementById('chat-messages');
+    const div  = document.createElement('div');
+    div.className = 'chat-typing';
+    div.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+    msgs?.appendChild(div);
+    _scrollChat();
+    return div;
+}
+
+const _TOOL_LABELS = {
+    get_devices:    () => 'Checking your devices…',
+    get_sensor:     i => `Reading ${(i.entity_id||'').split('.')[1]?.replace(/_/g,' ') || 'sensor'}…`,
+    get_weather:    () => 'Checking weather…',
+    control_device: i => `${(i.action||'toggle').replace(/_/g,' ')} ${(i.entity_id||'').split('.')[1]?.replace(/_/g,' ')||'device'}`,
+    set_light:      i => `Adjusting ${(i.entity_id||'').split('.')[1]?.replace(/_/g,' ')||'light'}`,
+    set_climate:    i => `Setting thermostat${i.temperature ? ` → ${i.temperature}°` : ''}`,
+    set_humidifier: i => `Humidifier${i.humidity ? ` → ${i.humidity}%` : i.action ? ' '+i.action.replace(/_/g,' ') : ''}`,
+    run_scene:      i => `Activating scene: ${(i.entity_id||'').split('.')[1]?.replace(/_/g,' ')||'scene'}`,
+};
+
+function _appendToolChip(tc) {
+    const msgs = document.getElementById('chat-messages');
+    const div  = document.createElement('div');
+    div.className = 'chat-tool-chip';
+    const label = (_TOOL_LABELS[tc.name] || (() => tc.name))(tc.input || {});
+    div.innerHTML = `<i class="fas fa-bolt"></i>${label}`;
+    msgs?.appendChild(div);
+}
+
+function _scrollChat() {
+    const msgs = document.getElementById('chat-messages');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+// Enter key to send
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && document.activeElement?.id === 'chat-input') {
+        e.preventDefault();
+        sendChat();
+    }
+});
