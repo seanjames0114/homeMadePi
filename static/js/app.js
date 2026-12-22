@@ -28,7 +28,7 @@ setInterval(tickClock, 1000);
 tickClock();
 
 /* ── Sidebar navigation ──────────────────────────────────────────────────────── */
-const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant' };
+const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant', floorplan: 'Floor Plan', routines: 'Routines' };
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -45,6 +45,8 @@ function showPage(id) {
     if (id === 'network')   { fetchDevices(); fetchUptime(); }
     if (id === 'planner')   { fetchCalendar(); fetchList('todo'); fetchList('grocery'); }
     if (id === 'ai')        { initAIChat(); _updateChatNameLabel(); }
+    if (id === 'floorplan') { fetchFloorPlan(); }
+    if (id === 'routines')  { fetchRoutines(); }
 }
 
 document.querySelectorAll('.nav-link').forEach(link => {
@@ -1093,3 +1095,324 @@ document.addEventListener('keydown', e => {
         sendChat();
     }
 });
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   Floor Plan
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+const FP_ROOMS = [
+    { id:'living',   label:'Living Room', x:10,  y:10,  w:170, h:120 },
+    { id:'kitchen',  label:'Kitchen',     x:190, y:10,  w:120, h:80  },
+    { id:'bedroom',  label:'Bedroom',     x:220, y:100, w:170, h:120 },
+    { id:'bathroom', label:'Bathroom',    x:10,  y:140, w:100, h:80  },
+    { id:'office',   label:'Office',      x:120, y:140, w:90,  h:80  },
+];
+
+const FP_ROOM_KEYWORDS = {
+    living:   ['living','lounge','couch','sofa','tv','television'],
+    kitchen:  ['kitchen','stove','oven','dishwasher','fridge','refrigerator','coffee'],
+    bedroom:  ['bedroom','bed','lamp','nightstand','sleep'],
+    bathroom: ['bathroom','bath','shower','toilet','fan'],
+    office:   ['office','desk','computer','monitor','printer','work'],
+};
+
+let _fpDevices = [];
+let _fpSelected = null;
+
+async function fetchFloorPlan() {
+    const svg = document.getElementById('fp-svg');
+    if (!svg) return;
+    try {
+        const data = await api('/api/ha/states');
+        _fpDevices = (Array.isArray(data) ? data : []).map(d => ({
+            entity_id: d.entity_id,
+            name: d.attributes?.friendly_name || d.entity_id,
+            state: d.state,
+        }));
+        renderFloorPlan(_fpDevices);
+    } catch(e) {
+        if (svg) svg.innerHTML = `<text x="200" y="140" text-anchor="middle" fill="#888" font-size="13">Could not load devices</text>`;
+    }
+}
+
+function _assignRoom(device) {
+    const name = (device.name || device.entity_id || '').toLowerCase();
+    for (const [roomId, keywords] of Object.entries(FP_ROOM_KEYWORDS)) {
+        if (keywords.some(k => name.includes(k))) return roomId;
+    }
+    return null;
+}
+
+function renderFloorPlan(devices) {
+    const svg = document.getElementById('fp-svg');
+    if (!svg) return;
+
+    const NS = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = '';
+
+    // Draw rooms
+    for (const room of FP_ROOMS) {
+        const rect = document.createElementNS(NS, 'rect');
+        rect.setAttribute('x', room.x); rect.setAttribute('y', room.y);
+        rect.setAttribute('width', room.w); rect.setAttribute('height', room.h);
+        rect.setAttribute('rx', 8);
+        rect.setAttribute('fill', 'var(--ios-fill)');
+        rect.setAttribute('stroke', 'var(--ios-separator)');
+        rect.setAttribute('stroke-width', '1.5');
+        svg.appendChild(rect);
+
+        const text = document.createElementNS(NS, 'text');
+        text.setAttribute('x', room.x + room.w / 2);
+        text.setAttribute('y', room.y + 16);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', 'var(--ios-text-secondary)');
+        text.setAttribute('font-size', '10');
+        text.setAttribute('font-family', '-apple-system,sans-serif');
+        text.textContent = room.label;
+        svg.appendChild(text);
+    }
+
+    // Place device dots
+    const roomCounts = {};
+    for (const device of devices) {
+        const rid = _assignRoom(device);
+        if (!rid) continue;
+        const room = FP_ROOMS.find(r => r.id === rid);
+        if (!room) continue;
+        roomCounts[rid] = (roomCounts[rid] || 0);
+        const col = roomCounts[rid] % 4;
+        const row = Math.floor(roomCounts[rid] / 4);
+        roomCounts[rid]++;
+        const cx = room.x + 18 + col * 20;
+        const cy = room.y + room.h - 18 - row * 20;
+        const isOn = (device.state === 'on' || (device.state && !['off','unavailable','unknown'].includes(device.state)));
+        const color = isOn ? 'var(--ios-blue)' : 'var(--ios-fill2)';
+
+        const circle = document.createElementNS(NS, 'circle');
+        circle.setAttribute('cx', cx); circle.setAttribute('cy', cy);
+        circle.setAttribute('r', '7');
+        circle.setAttribute('fill', color);
+        circle.setAttribute('stroke', isOn ? 'rgba(10,132,255,.4)' : 'var(--ios-separator)');
+        circle.setAttribute('stroke-width', '2');
+        circle.style.cursor = 'pointer';
+        circle.setAttribute('class', 'fp-device-dot');
+        circle.addEventListener('click', () => fpShowPopup(device));
+        svg.appendChild(circle);
+    }
+}
+
+function fpShowPopup(device) {
+    _fpSelected = device;
+    const popup = document.getElementById('fp-popup');
+    const isOn = (device.state === 'on' || (device.state && !['off','unavailable','unknown'].includes(device.state)));
+    document.getElementById('fp-popup-name').textContent = device.name || device.entity_id;
+    document.getElementById('fp-popup-state').textContent = 'State: ' + (device.state || '—');
+    const btn = document.getElementById('fp-popup-toggle');
+    btn.textContent = isOn ? 'Turn Off' : 'Turn On';
+    btn.style.background = isOn ? 'var(--ios-red)' : 'var(--ios-blue)';
+    popup.style.display = 'flex';
+}
+
+function fpClosePopup() {
+    document.getElementById('fp-popup').style.display = 'none';
+    _fpSelected = null;
+}
+
+async function fpToggleDevice() {
+    if (!_fpSelected) return;
+    const { entity_id, state } = _fpSelected;
+    const domain = entity_id.split('.')[0];
+    const isOn = (state === 'on' || (state && !['off','unavailable','unknown'].includes(state)));
+    try {
+        await api('/api/ha/service', {
+            method:'POST',
+            body: JSON.stringify({ domain, service: isOn ? 'turn_off' : 'turn_on', entity_id })
+        });
+        toast(`${_fpSelected.name || entity_id} ${isOn ? 'turned off' : 'turned on'}`, 'success');
+        fpClosePopup();
+        fetchFloorPlan();
+    } catch(e) {
+        toast('Could not control device', 'error');
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   Routines
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+let _routines = [];
+
+async function fetchRoutines() {
+    const list = document.getElementById('routines-list');
+    const count = document.getElementById('routines-count');
+    if (!list) return;
+    try {
+        _routines = await api('/api/ha/automations');
+        const n = _routines.length;
+        if (count) count.textContent = n === 0 ? 'No routines yet' : `${n} routine${n !== 1 ? 's' : ''}`;
+        list.innerHTML = '';
+        if (n === 0) {
+            list.innerHTML = '<div class="routines-loading">No automations found in Home Assistant.<br>Create one with the button above.</div>';
+            return;
+        }
+        for (const r of _routines) {
+            list.appendChild(_buildRoutineCard(r));
+        }
+    } catch(e) {
+        if (list) list.innerHTML = '<div class="routines-loading">Could not load routines — is Home Assistant running?</div>';
+    }
+}
+
+function _buildRoutineCard(r) {
+    const isOn = r.state === 'on';
+    const card = document.createElement('div');
+    card.className = 'routine-card';
+    const automationId = r.entity_id.replace('automation.', '');
+    const lastTriggered = r.last_triggered
+        ? new Date(r.last_triggered).toLocaleString(undefined, {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+        : 'Never triggered';
+    card.innerHTML = `
+        <div class="routine-icon ${isOn ? '' : 'off'}">⚡</div>
+        <div class="routine-info">
+            <div class="routine-name">${r.name}</div>
+            <div class="routine-meta">Last run: ${lastTriggered}</div>
+        </div>
+        <div class="routine-actions">
+            <button class="routine-toggle ${isOn ? 'on' : ''}" onclick="toggleRoutine('${r.entity_id}', this)" title="${isOn ? 'Disable' : 'Enable'}"></button>
+            <button class="routine-delete" onclick="deleteRoutine('${automationId}', '${r.name}')" title="Delete">✕</button>
+        </div>`;
+    return card;
+}
+
+async function toggleRoutine(entityId, btn) {
+    try {
+        await api('/api/ha/automations/toggle', { method:'POST', body: JSON.stringify({ entity_id: entityId }) });
+        btn.classList.toggle('on');
+        const icon = btn.closest('.routine-card')?.querySelector('.routine-icon');
+        if (icon) icon.classList.toggle('off');
+        toast('Routine updated', 'success');
+    } catch(e) {
+        toast('Could not toggle routine', 'error');
+    }
+}
+
+async function deleteRoutine(automationId, name) {
+    if (!confirm(`Delete routine "${name}"?`)) return;
+    try {
+        await api('/api/ha/automations/delete', { method:'POST', body: JSON.stringify({ automation_id: automationId }) });
+        toast('Routine deleted', 'success');
+        fetchRoutines();
+    } catch(e) {
+        toast('Could not delete routine', 'error');
+    }
+}
+
+/* ── Routine Builder ─────────────────────────────────────────────────────────── */
+
+function openRoutineBuilder() {
+    document.getElementById('routine-name-input').value = '';
+    document.getElementById('routine-trigger-type').value = 'time';
+    document.getElementById('routine-action-type').value = 'service';
+    onTriggerTypeChange();
+    onActionTypeChange();
+    document.getElementById('routine-modal-overlay').style.display = 'flex';
+}
+
+function closeRoutineBuilder() {
+    document.getElementById('routine-modal-overlay').style.display = 'none';
+}
+
+function onTriggerTypeChange() {
+    const type = document.getElementById('routine-trigger-type').value;
+    const cfg = document.getElementById('routine-trigger-cfg');
+    if (type === 'time') {
+        cfg.innerHTML = `<div class="routine-cfg"><input type="time" id="rt-time" class="routine-input" value="07:00"></div>`;
+    } else if (type === 'state') {
+        cfg.innerHTML = `<div class="routine-cfg">
+            <input type="text" id="rt-entity" class="routine-input" placeholder="Entity ID (e.g. binary_sensor.door)" autocomplete="off">
+            <select id="rt-to-state" class="routine-select">
+                <option value="on">Turns On</option>
+                <option value="off">Turns Off</option>
+            </select>
+        </div>`;
+    } else {
+        cfg.innerHTML = `<div class="routine-cfg"><select id="rt-sun" class="routine-select">
+            <option value="sunrise">Sunrise</option>
+            <option value="sunset">Sunset</option>
+        </select></div>`;
+    }
+}
+
+function onActionTypeChange() {
+    const type = document.getElementById('routine-action-type').value;
+    const cfg = document.getElementById('routine-action-cfg');
+    if (type === 'service') {
+        cfg.innerHTML = `<div class="routine-cfg">
+            <input type="text" id="ra-entity" class="routine-input" placeholder="Entity ID (e.g. light.living_room)" autocomplete="off">
+            <select id="ra-service" class="routine-select">
+                <option value="turn_on">Turn On</option>
+                <option value="turn_off">Turn Off</option>
+                <option value="toggle">Toggle</option>
+            </select>
+        </div>`;
+    } else {
+        cfg.innerHTML = `<div class="routine-cfg">
+            <input type="text" id="ra-scene" class="routine-input" placeholder="Scene ID (e.g. scene.morning)" autocomplete="off">
+        </div>`;
+    }
+}
+
+async function saveRoutine() {
+    const name = document.getElementById('routine-name-input').value.trim();
+    if (!name) { toast('Please enter a routine name', 'error'); return; }
+
+    const trigType = document.getElementById('routine-trigger-type').value;
+    let trigger = {};
+    if (trigType === 'time') {
+        const t = document.getElementById('rt-time')?.value || '07:00';
+        trigger = [{ platform:'time', at: t + ':00' }];
+    } else if (trigType === 'state') {
+        const entity = document.getElementById('rt-entity')?.value.trim();
+        const toState = document.getElementById('rt-to-state')?.value;
+        if (!entity) { toast('Please enter an entity ID', 'error'); return; }
+        trigger = [{ platform:'state', entity_id: entity, to: toState }];
+    } else {
+        const event = document.getElementById('rt-sun')?.value || 'sunrise';
+        trigger = [{ platform:'sun', event }];
+    }
+
+    const actType = document.getElementById('routine-action-type').value;
+    let action = {};
+    if (actType === 'service') {
+        const entity = document.getElementById('ra-entity')?.value.trim();
+        const service = document.getElementById('ra-service')?.value || 'turn_on';
+        if (!entity) { toast('Please enter an entity ID', 'error'); return; }
+        const domain = entity.split('.')[0];
+        action = [{ service: `${domain}.${service}`, target: { entity_id: entity } }];
+    } else {
+        const scene = document.getElementById('ra-scene')?.value.trim();
+        if (!scene) { toast('Please enter a scene ID', 'error'); return; }
+        action = [{ service: 'scene.turn_on', target: { entity_id: scene } }];
+    }
+
+    const saveBtn = document.getElementById('routine-modal-overlay')?.querySelector('.routine-save-btn');
+    if (saveBtn) { saveBtn.textContent = 'Saving…'; saveBtn.disabled = true; }
+
+    try {
+        const res = await api('/api/ha/automations/create', {
+            method:'POST',
+            body: JSON.stringify({ name, trigger, action })
+        });
+        if (res.ok) {
+            toast(`Routine "${name}" created!`, 'success');
+            closeRoutineBuilder();
+            fetchRoutines();
+        } else {
+            toast('Home Assistant rejected the routine', 'error');
+        }
+    } catch(e) {
+        toast('Could not save routine', 'error');
+    } finally {
+        if (saveBtn) { saveBtn.textContent = 'Save Routine'; saveBtn.disabled = false; }
+    }
+}

@@ -871,6 +871,135 @@ input[type=range].dc-slider { accent-color:var(--dc-accent,var(--ios-blue)); }
 .toast.error   { background:rgba(255,69,58,.92);  color:#fff; }
 .toast.info    { background:rgba(10,132,255,.92); color:#fff; }
 
+/* ── Floor Plan ─────────────────────────────────────────────────────────────── */
+.fp-toolbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 20px 8px; gap:8px;
+}
+.fp-hint { font-size:13px; color:var(--ios-text-secondary); }
+.fp-refresh-btn {
+    background:var(--ios-fill); border:none; color:var(--ios-text); border-radius:8px;
+    width:34px; height:34px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+.fp-container {
+    position:relative; padding:0 16px 16px; max-width:600px; margin:0 auto;
+}
+.fp-svg {
+    width:100%; border-radius:14px; background:var(--ios-card); display:block;
+    border:1px solid var(--ios-separator);
+}
+.fp-room-rect { stroke:var(--ios-separator); stroke-width:1.5; fill:var(--ios-fill); rx:6; }
+.fp-room-label { fill:var(--ios-text-secondary); font-size:11px; font-family:-apple-system,sans-serif; }
+.fp-device-dot {
+    cursor:pointer; transition:r .15s;
+}
+.fp-device-dot:hover { r:9 !important; }
+.fp-popup {
+    position:fixed; bottom:0; left:0; right:0; z-index:300;
+    background:var(--ios-card); border-radius:16px 16px 0 0;
+    padding:20px 24px 32px; display:flex; flex-direction:column; gap:12px;
+    box-shadow:0 -4px 24px rgba(0,0,0,.4);
+    animation:slideUp .22s ease;
+    max-width:480px; margin:0 auto;
+}
+.fp-popup-name { font-size:17px; font-weight:600; color:var(--ios-text); }
+.fp-popup-state { font-size:14px; color:var(--ios-text-secondary); }
+.fp-popup-toggle {
+    background:var(--ios-blue); color:#fff; border:none; border-radius:12px;
+    padding:14px; font-size:16px; font-weight:600; cursor:pointer;
+}
+.fp-popup-close {
+    background:var(--ios-fill2); color:var(--ios-text); border:none; border-radius:12px;
+    padding:12px; font-size:15px; cursor:pointer;
+}
+
+/* ── Routines ────────────────────────────────────────────────────────────────── */
+.routines-toolbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 20px 8px;
+}
+.routines-count { font-size:13px; color:var(--ios-text-secondary); }
+.btn-new-routine {
+    background:var(--ios-blue); color:#fff; border:none; border-radius:10px;
+    padding:8px 16px; font-size:14px; font-weight:600; cursor:pointer;
+}
+.routines-list {
+    padding:0 16px; display:flex; flex-direction:column; gap:10px;
+}
+.routines-loading { color:var(--ios-text-secondary); font-size:14px; padding:20px 0; text-align:center; }
+.routine-card {
+    background:var(--ios-card); border-radius:14px;
+    padding:14px 16px; display:flex; align-items:center; gap:14px;
+}
+.routine-icon {
+    width:40px; height:40px; border-radius:10px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(48,209,88,.15); color:var(--ios-green); font-size:18px;
+}
+.routine-icon.off { background:var(--ios-fill); color:var(--ios-text-secondary); }
+.routine-info { flex:1; min-width:0; }
+.routine-name { font-size:15px; font-weight:600; color:var(--ios-text); }
+.routine-meta { font-size:12px; color:var(--ios-text-secondary); margin-top:2px; }
+.routine-actions { display:flex; align-items:center; gap:8px; }
+.routine-toggle {
+    width:51px; height:31px; border-radius:16px; border:none; cursor:pointer;
+    background:var(--ios-fill2); position:relative; transition:background .2s;
+    flex-shrink:0;
+}
+.routine-toggle.on { background:var(--ios-green); }
+.routine-toggle::after {
+    content:''; position:absolute; top:3px; left:3px;
+    width:25px; height:25px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.3); transition:transform .2s;
+}
+.routine-toggle.on::after { transform:translateX(20px); }
+.routine-delete {
+    background:none; border:none; color:var(--ios-red); font-size:18px; cursor:pointer;
+    padding:4px 6px;
+}
+
+/* Routine Builder Modal */
+.routine-modal-overlay {
+    position:fixed; inset:0; z-index:400; background:rgba(0,0,0,.6);
+    display:flex; align-items:flex-end; justify-content:center;
+}
+.routine-modal {
+    background:var(--ios-card); border-radius:16px 16px 0 0;
+    width:100%; max-width:540px; padding-bottom:env(safe-area-inset-bottom,0px);
+    animation:slideUp .22s ease;
+    max-height:85vh; overflow-y:auto;
+}
+.routine-modal-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 20px 14px; border-bottom:1px solid var(--ios-separator);
+    position:sticky; top:0; background:var(--ios-card); z-index:1;
+}
+.routine-modal-title { font-size:17px; font-weight:700; color:var(--ios-text); }
+.routine-modal-close {
+    background:var(--ios-fill); border:none; color:var(--ios-text);
+    width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:14px;
+}
+.routine-modal-body { padding:16px 20px; display:flex; flex-direction:column; gap:14px; }
+.routine-label { font-size:12px; font-weight:600; color:var(--ios-text-secondary); text-transform:uppercase; letter-spacing:.04em; margin-bottom:-8px; }
+.routine-input, .routine-select {
+    background:var(--ios-fill); border:none; border-radius:10px;
+    padding:12px 14px; font-size:15px; color:var(--ios-text); width:100%; box-sizing:border-box;
+}
+.routine-select { cursor:pointer; }
+.routine-cfg { display:flex; flex-direction:column; gap:8px; margin-top:-6px; }
+.routine-modal-footer {
+    display:flex; gap:10px; padding:14px 20px 20px;
+    border-top:1px solid var(--ios-separator);
+}
+.routine-cancel-btn {
+    flex:1; background:var(--ios-fill2); color:var(--ios-text); border:none;
+    border-radius:12px; padding:14px; font-size:16px; cursor:pointer;
+}
+.routine-save-btn {
+    flex:2; background:var(--ios-blue); color:#fff; border:none;
+    border-radius:12px; padding:14px; font-size:16px; font-weight:600; cursor:pointer;
+}
+
 /* ── Responsive ──────────────────────────────────────────────────────────────── */
 @media (max-width:1100px) {
   .grid-3     { grid-template-columns:1fr 1fr; }

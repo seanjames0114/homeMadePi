@@ -879,5 +879,57 @@ def chat():
     return jsonify({"reply": "I hit a loop limit — please try again.", "tool_calls": tool_calls_made})
 
 
+@app.route("/api/ha/automations")
+def ha_automations():
+    if not HA_TOKEN:
+        return jsonify({"error": "HA_TOKEN not set"}), 503
+    r = requests.get(f"{HA_URL}/api/states", headers=HA_HEADERS)
+    if not r.ok:
+        return jsonify({"error": "HA error"}), 502
+    autos = [s for s in r.json() if s["entity_id"].startswith("automation.")]
+    return jsonify([{
+        "entity_id": a["entity_id"],
+        "name": a["attributes"].get("friendly_name", a["entity_id"]),
+        "state": a["state"],
+        "last_triggered": a["attributes"].get("last_triggered"),
+    } for a in autos])
+
+
+@app.route("/api/ha/automations/toggle", methods=["POST"])
+def ha_automation_toggle():
+    if not HA_TOKEN:
+        return jsonify({"error": "HA_TOKEN not set"}), 503
+    entity_id = request.json.get("entity_id")
+    r = requests.post(f"{HA_URL}/api/services/automation/toggle",
+                      headers=HA_HEADERS, json={"entity_id": entity_id})
+    return jsonify({"ok": r.status_code < 300})
+
+
+@app.route("/api/ha/automations/delete", methods=["POST"])
+def ha_automation_delete():
+    if not HA_TOKEN:
+        return jsonify({"error": "HA_TOKEN not set"}), 503
+    automation_id = request.json.get("automation_id")
+    r = requests.delete(f"{HA_URL}/api/config/automation/config/{automation_id}",
+                        headers=HA_HEADERS)
+    return jsonify({"ok": r.status_code < 300})
+
+
+@app.route("/api/ha/automations/create", methods=["POST"])
+def ha_automation_create():
+    if not HA_TOKEN:
+        return jsonify({"error": "HA_TOKEN not set"}), 503
+    body = request.json or {}
+    uid = body.get("id") or str(uuid.uuid4())
+    automation = {
+        "alias": body.get("name", "New Routine"),
+        "trigger": body.get("trigger", []),
+        "action": body.get("action", []),
+    }
+    r = requests.post(f"{HA_URL}/api/config/automation/config/{uid}",
+                      headers=HA_HEADERS, json=automation)
+    return jsonify({"ok": r.status_code < 300, "id": uid})
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=False)

@@ -48,6 +48,14 @@
             <div class="nav-icon"><i class="fas fa-sparkles"></i></div>
             <span class="nav-label">AI Assistant</span>
         </a>
+        <a class="nav-link" data-page="floorplan">
+            <div class="nav-icon"><i class="fas fa-map-floor"></i></div>
+            <span class="nav-label">Floor Plan</span>
+        </a>
+        <a class="nav-link" data-page="routines">
+            <div class="nav-icon"><i class="fas fa-bolt"></i></div>
+            <span class="nav-label">Routines</span>
+        </a>
     </nav>
 
     <div class="sidebar-footer-status">
@@ -498,7 +506,114 @@
         {% endif %}
     </section>
 
+    <!-- ══ PAGE: Floor Plan ═══════════════════════════════════════════════════ -->
+    <section class="page" id="page-floorplan">
+        {% if ha_token_set %}
+        <div class="fp-toolbar">
+            <span class="fp-hint">Tap a room device to control it</span>
+            <button class="fp-refresh-btn" onclick="fetchFloorPlan()" title="Refresh">↺</button>
+        </div>
+        <div class="fp-container">
+            <svg class="fp-svg" id="fp-svg" viewBox="0 0 400 280" xmlns="http://www.w3.org/2000/svg">
+                <text x="200" y="140" text-anchor="middle" fill="var(--ios-text-secondary)" font-size="14">Loading floor plan…</text>
+            </svg>
+        </div>
+        <div class="fp-popup" id="fp-popup" style="display:none">
+            <div class="fp-popup-name" id="fp-popup-name">Device</div>
+            <div class="fp-popup-state" id="fp-popup-state"></div>
+            <button class="fp-popup-toggle" id="fp-popup-toggle" onclick="fpToggleDevice()">Toggle</button>
+            <button class="fp-popup-close" onclick="fpClosePopup()">Done</button>
+        </div>
+        {% else %}
+        <div class="ha-setup-card">
+            <div class="ha-setup-icon" style="background:rgba(255,159,10,.12);color:var(--ios-orange)"><i class="fas fa-map-floor"></i></div>
+            <h2>Connect Home Assistant</h2>
+            <p>Add your Home Assistant URL and token to see your apartment floor plan with live device states.</p>
+            <div class="ha-setup-steps">
+                <div class="ha-step">
+                    <div class="ha-step-num">1</div>
+                    <div>Open <strong>Home Assistant</strong> → <strong>Profile</strong> → <strong>Long-Lived Access Tokens</strong></div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num">2</div>
+                    <div>Add to <code>.env</code>: <code>HA_URL=http://homeassistant.local:8123</code></div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num">3</div>
+                    <div>Add to <code>.env</code>: <code>HA_TOKEN=your_token_here</code></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- ══ PAGE: Routines ═════════════════════════════════════════════════════ -->
+    <section class="page" id="page-routines">
+        {% if ha_token_set %}
+        <div class="routines-toolbar">
+            <span class="routines-count" id="routines-count">Loading…</span>
+            <button class="btn-new-routine" onclick="openRoutineBuilder()">+ New Routine</button>
+        </div>
+        <div class="routines-list" id="routines-list">
+            <div class="routines-loading">Loading automations…</div>
+        </div>
+        {% else %}
+        <div class="ha-setup-card">
+            <div class="ha-setup-icon" style="background:rgba(48,209,88,.12);color:var(--ios-green)"><i class="fas fa-bolt"></i></div>
+            <h2>Connect Home Assistant</h2>
+            <p>Routines are powered by Home Assistant automations. Connect HA to manage and create routines.</p>
+            <div class="ha-setup-steps">
+                <div class="ha-step">
+                    <div class="ha-step-num">1</div>
+                    <div>Open <strong>Home Assistant</strong> → <strong>Profile</strong> → <strong>Long-Lived Access Tokens</strong></div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num">2</div>
+                    <div>Add to <code>.env</code>: <code>HA_URL=http://homeassistant.local:8123</code></div>
+                </div>
+                <div class="ha-step">
+                    <div class="ha-step-num">3</div>
+                    <div>Add to <code>.env</code>: <code>HA_TOKEN=your_token_here</code></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
 </div><!-- /main -->
+
+<!-- ── Routine Builder Modal ────────────────────────────────────────────────── -->
+<div class="routine-modal-overlay" id="routine-modal-overlay" style="display:none" onclick="if(event.target===this)closeRoutineBuilder()">
+    <div class="routine-modal">
+        <div class="routine-modal-header">
+            <span class="routine-modal-title">New Routine</span>
+            <button class="routine-modal-close" onclick="closeRoutineBuilder()">✕</button>
+        </div>
+        <div class="routine-modal-body">
+            <label class="routine-label">Name</label>
+            <input type="text" id="routine-name-input" class="routine-input" placeholder="e.g. Good Morning" autocomplete="off">
+
+            <label class="routine-label">Trigger</label>
+            <select id="routine-trigger-type" class="routine-select" onchange="onTriggerTypeChange()">
+                <option value="time">At a specific time</option>
+                <option value="state">When a device changes</option>
+                <option value="sun">At sunrise / sunset</option>
+            </select>
+            <div id="routine-trigger-cfg"></div>
+
+            <label class="routine-label">Action</label>
+            <select id="routine-action-type" class="routine-select" onchange="onActionTypeChange()">
+                <option value="service">Control a device</option>
+                <option value="scene">Activate a scene</option>
+            </select>
+            <div id="routine-action-cfg"></div>
+        </div>
+        <div class="routine-modal-footer">
+            <button class="routine-cancel-btn" onclick="closeRoutineBuilder()">Cancel</button>
+            <button class="routine-save-btn" onclick="saveRoutine()">Save Routine</button>
+        </div>
+    </div>
+</div>
 
 <!-- ── Bottom Tab Bar (iPhone) ──────────────────────────────────────────────── -->
 <nav class="tab-bar" id="tab-bar">
@@ -506,20 +621,17 @@
         <button class="tab-item active" data-page="overview">
             <i class="fas fa-gauge-high"></i><span>Overview</span>
         </button>
-        <button class="tab-item" data-page="media">
-            <i class="fas fa-music"></i><span>Media</span>
+        <button class="tab-item" data-page="floorplan">
+            <i class="fas fa-map-floor"></i><span>Floor Plan</span>
         </button>
         <button class="tab-item" data-page="smarthome">
             <i class="fas fa-house-chimney"></i><span>Home</span>
         </button>
-        <button class="tab-item" data-page="network">
-            <i class="fas fa-wifi"></i><span>Network</span>
-        </button>
-        <button class="tab-item" data-page="planner">
-            <i class="fas fa-calendar-days"></i><span>Planner</span>
-        </button>
         <button class="tab-item" data-page="ai">
             <i class="fas fa-sparkles"></i><span>AI</span>
+        </button>
+        <button class="tab-item" data-page="routines">
+            <i class="fas fa-bolt"></i><span>Routines</span>
         </button>
     </div>
 </nav>
