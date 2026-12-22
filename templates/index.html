@@ -395,6 +395,16 @@
     <!-- ══ PAGE: AI Assistant ═══════════════════════════════════════════════ -->
     <section class="page" id="page-ai">
         {% if ai_configured %}
+        <!-- Name prompt shown once per browser if no name stored -->
+        <div class="chat-name-overlay" id="chat-name-overlay" style="display:none">
+            <div class="chat-name-card">
+                <div class="chat-name-icon"><i class="fas fa-sparkles"></i></div>
+                <h3>What's your name?</h3>
+                <p>So the AI can greet you personally</p>
+                <input type="text" id="chat-name-input" placeholder="Your first name" maxlength="40" autocomplete="given-name">
+                <button id="chat-name-save" onclick="saveChatName()">Start chatting</button>
+            </div>
+        </div>
         <div class="chat-wrap">
             <div class="chat-messages" id="chat-messages">
                 <div class="chat-welcome">
@@ -414,6 +424,9 @@
             <div class="chat-input-bar">
                 <input type="text" id="chat-input" placeholder="Ask me to control your home…" autocomplete="off">
                 <button id="chat-send" onclick="sendChat()"><i class="fas fa-arrow-up"></i></button>
+            </div>
+            <div class="chat-footer">
+                <button class="chat-change-name" id="chat-change-name" onclick="showChangeName()"></button>
             </div>
         </div>
         {% else %}

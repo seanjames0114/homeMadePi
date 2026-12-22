@@ -834,7 +834,8 @@ def chat():
     api_msgs = [{"role": m["role"], "content": m["content"]} for m in history]
 
     ha_status = "connected" if HA_TOKEN else "not configured (set HA_TOKEN in .env)"
-    user_name = DASHBOARD_USER
+    # Per-user name sent from browser localStorage; fall back to server default
+    user_name = (body.get("user_name") or DASHBOARD_USER or "there").strip()
     system = (
         f"You are a friendly home assistant AI built into a Raspberry Pi smart-home dashboard. "
         f"The person you are talking to is named {user_name}. "

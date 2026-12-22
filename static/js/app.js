@@ -44,7 +44,7 @@ function showPage(id) {
     }
     if (id === 'network')   { fetchDevices(); fetchUptime(); }
     if (id === 'planner')   { fetchCalendar(); fetchList('todo'); fetchList('grocery'); }
-    if (id === 'ai')        { initAIChat(); }
+    if (id === 'ai')        { initAIChat(); _updateChatNameLabel(); }
 }
 
 document.querySelectorAll('.nav-link').forEach(link => {
@@ -743,16 +743,47 @@ async function deleteListItem(name, id) {
 let _chatHistory   = [];   // [{role, content}] — text only
 let _chatInitiated = false;
 
+function _getChatUserName() {
+    try { return localStorage.getItem('chat_user_name') || ''; } catch { return ''; }
+}
+
+function saveChatName() {
+    const input = document.getElementById('chat-name-input');
+    const name  = (input?.value || '').trim();
+    if (!name) { input?.focus(); return; }
+    try { localStorage.setItem('chat_user_name', name); } catch {}
+    document.getElementById('chat-name-overlay').style.display = 'none';
+    _updateChatNameLabel();
+    _startDailyBriefing(name);
+}
+
 function initAIChat() {
     if (!AI_CONFIGURED) return;
     if (_chatInitiated) return;
     _chatInitiated = true;
-    // Hidden auto-briefing on first open
+
+    const name = _getChatUserName();
+    if (!name) {
+        // Show name prompt, briefing fires after they save
+        const overlay = document.getElementById('chat-name-overlay');
+        if (overlay) overlay.style.display = 'flex';
+        // Allow Enter key in name input
+        document.getElementById('chat-name-input')?.addEventListener('keydown', e => {
+            if (e.key === 'Enter') saveChatName();
+        });
+    } else {
+        _startDailyBriefing(name);
+    }
+}
+
+function _startDailyBriefing(name) {
+    const greeting = name && name !== 'there' ? name : '';
     const briefingMsg =
-        `Give ${DASHBOARD_USER} a quick morning briefing. ` +
+        `Give ${greeting || 'the user'} a quick daily briefing. ` +
         `Check the weather and any available sensors (temperature, humidity, air quality). ` +
-        `Then summarise what's on for the home today in 3–4 bullet points. Keep it warm and brief.`;
-    _sendChatMessage(briefingMsg, /* hidden */ true);
+        `Summarise in 3–4 short bullets. Keep it warm and concise.` +
+        (greeting ? ` Address them as ${greeting}.` : '');
+    _sendChatMessage(briefingMsg, /* hidden */ true, name);
 }
 
 async function sendChat() {
@@ -760,10 +791,10 @@ async function sendChat() {
     const text  = input.value.trim();
     if (!text) return;
     input.value = '';
-    _sendChatMessage(text, false);
+    _sendChatMessage(text, false, _getChatUserName());
 }
 
-async function _sendChatMessage(text, hidden) {
+async function _sendChatMessage(text, hidden, userName) {
     const send = document.getElementById('chat-send');
     if (send) send.disabled = true;
 
@@ -787,7 +818,7 @@ async function _sendChatMessage(text, hidden) {
         const r = await fetch('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages: _chatHistory }),
+            body: JSON.stringify({ messages: _chatHistory, user_name: userName || '' }),
         });
         const d = await r.json();
         typing.remove();
@@ -864,6 +895,30 @@ function _appendToolChip(tc) {
 function _scrollChat() {
     const msgs = document.getElementById('chat-messages');
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function _updateChatNameLabel() {
+    const name = _getChatUserName();
+    const btn  = document.getElementById('chat-change-name');
+    if (btn) btn.textContent = name ? `Chatting as ${name} · Change` : 'Set your name';
+}
+
+function showChangeName() {
+    const overlay = document.getElementById('chat-name-overlay');
+    const input   = document.getElementById('chat-name-input');
+    if (!overlay) return;
+    if (input) input.value = _getChatUserName();
+    overlay.style.display = 'flex';
+    input?.focus();
+    // On save, update label and re-init but don't re-fire briefing
+    const btn = document.getElementById('chat-name-save');
+    if (btn) btn.onclick = () => {
+        const name = (input?.value || '').trim();
+        if (!name) { input?.focus(); return; }
+        try { localStorage.setItem('chat_user_name', name); } catch {}
+        overlay.style.display = 'none';
+        _updateChatNameLabel();
+    };
 }
 
 // Enter key to send

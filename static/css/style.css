@@ -708,6 +708,48 @@ input[type=range].dc-slider { accent-color:var(--dc-accent,var(--ios-blue)); }
 #chat-send:hover   { background:#a040d0; }
 #chat-send:disabled { background:var(--sys-fill-3); color:var(--sys-label-3); }
 
+.chat-footer { text-align:center; padding:2px 0 0; }
+.chat-change-name {
+  font-size:12px; color:var(--sys-label-3); background:none;
+  padding:4px 8px; border-radius:8px;
+}
+.chat-change-name:hover { color:var(--ios-purple); }
+
+/* Name prompt overlay */
+.chat-name-overlay {
+  position:absolute; inset:0; z-index:10;
+  background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center;
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-radius:inherit;
+}
+.chat-name-card {
+  background:var(--sys-bg-elevated); border-radius:20px;
+  padding:32px 28px; width:min(320px,90%); text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.chat-name-icon {
+  width:52px; height:52px; border-radius:13px;
+  background:linear-gradient(135deg,#BF5AF2,#5E5CE6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.4rem; color:#fff; margin-bottom:4px;
+}
+.chat-name-card h3 { margin:0; font-size:1.1rem; font-weight:700; }
+.chat-name-card p  { margin:0; font-size:14px; color:var(--sys-label-2); }
+.chat-name-card input {
+  width:100%; margin-top:8px; padding:11px 14px; border-radius:12px;
+  background:var(--sys-bg-secondary); border:1px solid var(--sys-sep);
+  color:var(--sys-label); font-size:16px; outline:none; text-align:center;
+  box-sizing:border-box;
+}
+.chat-name-card input:focus { border-color:rgba(191,90,242,.5); }
+.chat-name-card button {
+  width:100%; margin-top:4px; padding:13px; border-radius:12px;
+  background:var(--ios-purple); color:#fff; font-size:15px; font-weight:600;
+  transition:background var(--transition);
+}
+.chat-name-card button:hover { background:#a040d0; }
+
 /* Daily briefing card (auto-message) */
 .chat-briefing-label {
   align-self:center; font-size:11px; color:var(--sys-label-3);
