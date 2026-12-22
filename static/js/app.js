@@ -739,6 +739,171 @@ async function deleteListItem(name, id) {
     } catch (e) { toast('Error: ' + e.message, 'error'); }
 }
 
+/* ── Overview Tile Customizer ────────────────────────────────────────────────── */
+const OVERVIEW_TILES = [
+    { id: 'weather',       name: 'Weather',       desc: 'Current conditions and forecast',              icon: 'fas fa-cloud-sun',        grad: 'linear-gradient(135deg,#FF9F0A,#E8640C)', defaultOn: true  },
+    { id: 'system',        name: 'System',         desc: 'Pi CPU, RAM, disk and temperature',            icon: 'fas fa-microchip',        grad: 'linear-gradient(135deg,#BF5AF2,#7B2FBE)', defaultOn: true  },
+    { id: 'pihole',        name: 'Ad Blocker',     desc: 'Pi-hole network stats and on/off toggle',      icon: 'fas fa-shield-halved',    grad: 'linear-gradient(135deg,#FF453A,#C01010)', defaultOn: true  },
+    { id: 'ai-mini-chat',  name: 'AI Chat',        desc: 'Ask your home AI right from the overview',     icon: 'fas fa-sparkles',         grad: 'linear-gradient(135deg,#BF5AF2,#5E5CE6)', defaultOn: true, requiresAI: true },
+    { id: 'quick-links',   name: 'Quick Links',    desc: 'Shortcuts to your favourite sites',            icon: 'fas fa-grid-2',           grad: 'linear-gradient(135deg,#0A84FF,#0055CC)', defaultOn: true  },
+];
+
+function _getTilePrefs() {
+    try {
+        const raw = localStorage.getItem('overview_tiles');
+        return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+}
+function _saveTilePrefs(prefs) {
+    try { localStorage.setItem('overview_tiles', JSON.stringify(prefs)); } catch {}
+}
+function _isTileOn(id) {
+    const prefs = _getTilePrefs();
+    if (!prefs) {
+        const def = OVERVIEW_TILES.find(t => t.id === id);
+        return def ? def.defaultOn : true;
+    }
+    return prefs[id] !== false;
+}
+
+function applyTileVisibility() {
+    OVERVIEW_TILES.forEach(t => {
+        const el = document.querySelector(`[data-tile="${t.id}"]`);
+        if (!el) return;
+        // ai-mini-chat only shown if AI is configured AND tile is on
+        const blocked = t.requiresAI && !AI_CONFIGURED;
+        el.style.display = (!blocked && _isTileOn(t.id)) ? '' : 'none';
+    });
+}
+
+function openTileCustomizer() {
+    _renderCustomizerList();
+    document.getElementById('customizer-overlay').classList.add('open');
+}
+function closeTileCustomizer() {
+    document.getElementById('customizer-overlay').classList.remove('open');
+}
+function closeTileCustomizerOverlay(e) {
+    if (e.target === document.getElementById('customizer-overlay')) closeTileCustomizer();
+}
+
+function _renderCustomizerList() {
+    const list = document.getElementById('customizer-list');
+    if (!list) return;
+    list.innerHTML = '';
+    OVERVIEW_TILES.forEach(t => {
+        if (t.requiresAI && !AI_CONFIGURED) return; // hide AI tile option if not configured
+        const on  = _isTileOn(t.id);
+        const row = document.createElement('div');
+        row.className = 'customizer-row';
+        row.innerHTML = `
+            <div class="customizer-row-icon" style="background:${t.grad}"><i class="${t.icon}"></i></div>
+            <div class="customizer-row-info">
+                <div class="customizer-row-name">${t.name}</div>
+                <div class="customizer-row-desc">${t.desc}</div>
+            </div>
+            <label class="toggle">
+                <input type="checkbox" ${on ? 'checked' : ''} onchange="_toggleTile('${t.id}',this.checked)">
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>`;
+        list.appendChild(row);
+    });
+}
+
+function _toggleTile(id, on) {
+    const prefs = _getTilePrefs() || {};
+    prefs[id] = on;
+    _saveTilePrefs(prefs);
+    applyTileVisibility();
+}
+
+// Apply visibility on overview page load
+document.addEventListener('DOMContentLoaded', applyTileVisibility);
+
+/* ── Overview Mini Chat ──────────────────────────────────────────────────────── */
+let _miniChatHistory = [];
+
+async function sendMiniChat() {
+    const input = document.getElementById('mini-chat-input');
+    const send  = document.getElementById('mini-chat-send');
+    const text  = input?.value.trim();
+    if (!text) return;
+    input.value = '';
+    if (send) send.disabled = true;
+
+    // Remove hint text on first message
+    document.querySelector('.mini-chat-hint')?.remove();
+
+    _appendMiniBubble('user', text);
+    _miniChatHistory.push({ role: 'user', content: text });
+
+    const typing = _appendMiniTyping();
+    try {
+        const r = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages: _miniChatHistory, user_name: _getChatUserName() }),
+        });
+        const d = await r.json();
+        typing.remove();
+        if (d.tool_calls?.length) d.tool_calls.forEach(_appendMiniToolChip);
+        const reply = d.reply || d.error || 'No response';
+        _appendMiniBubble('assistant', reply);
+        if (d.reply) _miniChatHistory.push({ role: 'assistant', content: d.reply });
+    } catch (e) {
+        typing.remove();
+        _appendMiniBubble('assistant', 'Error: ' + e.message);
+    }
+    if (send) send.disabled = false;
+    _scrollMiniChat();
+}
+
+function _appendMiniBubble(role, text) {
+    const msgs = document.getElementById('mini-chat-messages');
+    if (!msgs) return;
+    const div = document.createElement('div');
+    div.className = `chat-bubble ${role}`;
+    div.style.maxWidth = '85%';
+    div.innerHTML = text
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+        .replace(/\n/g,'<br>');
+    msgs.appendChild(div);
+    _scrollMiniChat();
+}
+
+function _appendMiniTyping() {
+    const msgs = document.getElementById('mini-chat-messages');
+    const div  = document.createElement('div');
+    div.className = 'chat-typing';
+    div.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+    msgs?.appendChild(div);
+    _scrollMiniChat();
+    return div;
+}
+
+function _appendMiniToolChip(tc) {
+    const msgs = document.getElementById('mini-chat-messages');
+    const div  = document.createElement('div');
+    div.className = 'chat-tool-chip';
+    const label = (_TOOL_LABELS[tc.name] || (() => tc.name))(tc.input || {});
+    div.innerHTML = `<i class="fas fa-bolt"></i>${label}`;
+    msgs?.appendChild(div);
+}
+
+function _scrollMiniChat() {
+    const msgs = document.getElementById('mini-chat-messages');
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+// Enter key for mini chat
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && document.activeElement?.id === 'mini-chat-input') {
+        e.preventDefault();
+        sendMiniChat();
+    }
+});
+
 /* ── AI Chat ─────────────────────────────────────────────────────────────────── */
 let _chatHistory   = [];   // [{role, content}] — text only
 let _chatInitiated = false;

@@ -88,10 +88,20 @@
 
     <!-- ══ PAGE: Overview ══════════════════════════════════════════════════ -->
     <section class="page active" id="page-overview">
-        <div class="grid grid-3">
+
+        <!-- Always-visible customize bar -->
+        <div class="overview-toolbar">
+            <p class="overview-hint"><i class="fas fa-hand-pointer"></i> Tap tiles to control — customize what's shown here</p>
+            <button class="btn-customize" onclick="openTileCustomizer()">
+                <i class="fas fa-sliders"></i> Customize
+            </button>
+        </div>
+
+        <!-- Tile grid — each card has data-tile for show/hide -->
+        <div class="overview-grid" id="overview-grid">
 
             <!-- Weather -->
-            <div class="card">
+            <div class="card" data-tile="weather">
                 <div class="card-header">
                     <div class="card-header-icon" style="background:linear-gradient(135deg,#FF9F0A,#E8640C)"><i class="fas fa-cloud-sun"></i></div>
                     <span>Weather</span>
@@ -103,7 +113,7 @@
             </div>
 
             <!-- System -->
-            <div class="card">
+            <div class="card" data-tile="system">
                 <div class="card-header">
                     <div class="card-header-icon" style="background:linear-gradient(135deg,#BF5AF2,#7B2FBE)"><i class="fas fa-microchip"></i></div>
                     <span>System</span>
@@ -134,7 +144,7 @@
             </div>
 
             <!-- Pi-hole -->
-            <div class="card">
+            <div class="card" data-tile="pihole">
                 <div class="card-header">
                     <div class="card-header-icon" style="background:linear-gradient(135deg,#FF453A,#C01010)"><i class="fas fa-shield-halved"></i></div>
                     <span>Ad Blocker</span>
@@ -145,26 +155,61 @@
                 </div>
                 <div id="pihole-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
             </div>
+
+            <!-- AI Mini Chat (full-row) -->
+            <div class="card tile-wide" data-tile="ai-mini-chat" {% if not ai_configured %}style="display:none"{% endif %}>
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#BF5AF2,#5E5CE6)"><i class="fas fa-sparkles"></i></div>
+                    <span>AI Assistant</span>
+                    <button class="hdr-btn" onclick="showPage('ai')" title="Open full chat"><i class="fas fa-arrow-up-right-from-square"></i></button>
+                </div>
+                <div class="mini-chat-messages" id="mini-chat-messages">
+                    <div class="mini-chat-hint">Ask anything — control lights, check the weather, set your humidifier…</div>
+                </div>
+                <div class="mini-chat-input-row">
+                    <input type="text" id="mini-chat-input" placeholder="Ask your home assistant…" autocomplete="off">
+                    <button id="mini-chat-send" onclick="sendMiniChat()"><i class="fas fa-arrow-up"></i></button>
+                </div>
+            </div>
+
+            <!-- Quick Links (full-row) -->
+            <div class="card tile-wide" data-tile="quick-links">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-grid-2"></i></div>
+                    <span>Quick Links</span>
+                </div>
+                <div class="links-grid">
+                    <a href="http://pi.hole/admin" target="_blank" class="link-tile"><i class="fas fa-shield-halved" style="color:#FF453A"></i><span>Pi-hole</span></a>
+                    <a href="https://open.spotify.com" target="_blank" class="link-tile"><i class="fab fa-spotify" style="color:#1DB954"></i><span>Spotify</span></a>
+                    <a href="https://www.youtube.com" target="_blank" class="link-tile"><i class="fab fa-youtube" style="color:#FF453A"></i><span>YouTube</span></a>
+                    <a href="https://github.com" target="_blank" class="link-tile"><i class="fab fa-github"></i><span>GitHub</span></a>
+                    <a href="https://www.reddit.com" target="_blank" class="link-tile"><i class="fab fa-reddit-alien" style="color:#FF9F0A"></i><span>Reddit</span></a>
+                    <a href="https://news.ycombinator.com" target="_blank" class="link-tile"><i class="fab fa-y-combinator" style="color:#FF9F0A"></i><span>HN</span></a>
+                    <a href="https://discord.com/app" target="_blank" class="link-tile"><i class="fab fa-discord" style="color:#5E5CE6"></i><span>Discord</span></a>
+                    <a href="https://www.twitch.tv" target="_blank" class="link-tile"><i class="fab fa-twitch" style="color:#BF5AF2"></i><span>Twitch</span></a>
+                    <a href="https://calendar.google.com" target="_blank" class="link-tile"><i class="fas fa-calendar-days" style="color:#30D158"></i><span>Calendar</span></a>
+                </div>
+            </div>
+
+        </div><!-- /overview-grid -->
+
+        <!-- ── Tile Customizer Sheet ──────────────────────────────────────── -->
+        <div class="customizer-overlay" id="customizer-overlay" onclick="closeTileCustomizerOverlay(event)">
+            <div class="customizer-sheet" id="customizer-sheet">
+                <div class="customizer-handle"></div>
+                <div class="customizer-top">
+                    <div>
+                        <div class="customizer-title">Customize Overview</div>
+                        <div class="customizer-sub">Turn tiles on or off — changes save instantly</div>
+                    </div>
+                    <button class="customizer-done" onclick="closeTileCustomizer()">Done</button>
+                </div>
+                <div class="customizer-list" id="customizer-list">
+                    <!-- Filled by JS -->
+                </div>
+            </div>
         </div>
 
-        <!-- Quick Links -->
-        <div class="card mt">
-            <div class="card-header">
-                <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-grid-2"></i></div>
-                <span>Quick Links</span>
-            </div>
-            <div class="links-grid">
-                <a href="http://pi.hole/admin" target="_blank" class="link-tile"><i class="fas fa-shield-halved" style="color:#FF453A"></i><span>Pi-hole</span></a>
-                <a href="https://open.spotify.com" target="_blank" class="link-tile"><i class="fab fa-spotify" style="color:#1DB954"></i><span>Spotify</span></a>
-                <a href="https://www.youtube.com" target="_blank" class="link-tile"><i class="fab fa-youtube" style="color:#FF453A"></i><span>YouTube</span></a>
-                <a href="https://github.com" target="_blank" class="link-tile"><i class="fab fa-github"></i><span>GitHub</span></a>
-                <a href="https://www.reddit.com" target="_blank" class="link-tile"><i class="fab fa-reddit-alien" style="color:#FF9F0A"></i><span>Reddit</span></a>
-                <a href="https://news.ycombinator.com" target="_blank" class="link-tile"><i class="fab fa-y-combinator" style="color:#FF9F0A"></i><span>HN</span></a>
-                <a href="https://discord.com/app" target="_blank" class="link-tile"><i class="fab fa-discord" style="color:#5E5CE6"></i><span>Discord</span></a>
-                <a href="https://www.twitch.tv" target="_blank" class="link-tile"><i class="fab fa-twitch" style="color:#BF5AF2"></i><span>Twitch</span></a>
-                <a href="https://calendar.google.com" target="_blank" class="link-tile"><i class="fas fa-calendar-days" style="color:#30D158"></i><span>Calendar</span></a>
-            </div>
-        </div>
     </section>
 
     <!-- ══ PAGE: Media ════════════════════════════════════════════════════ -->
