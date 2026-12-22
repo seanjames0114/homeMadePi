@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>HomeMade Pi</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -11,66 +13,83 @@
 </head>
 <body>
 
-<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<!-- ── Sidebar (iPad / Desktop) ─────────────────────────────────────────────── -->
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-        <i class="fas fa-raspberry-pi"></i>
-        <span class="brand-text">HomeMade Pi</span>
+        <div class="brand-icon"><i class="fas fa-raspberry-pi"></i></div>
+        <div>
+            <div class="brand-text">HomeMade Pi</div>
+            <div class="brand-sub">Dashboard</div>
+        </div>
     </div>
 
     <nav class="sidebar-nav">
         <a class="nav-link active" data-page="overview">
-            <i class="fas fa-gauge-high"></i><span>Overview</span>
+            <div class="nav-icon"><i class="fas fa-gauge-high"></i></div>
+            <span class="nav-label">Overview</span>
         </a>
         <a class="nav-link" data-page="media">
-            <i class="fas fa-music"></i><span>Media</span>
+            <div class="nav-icon"><i class="fas fa-music"></i></div>
+            <span class="nav-label">Media</span>
         </a>
         <a class="nav-link" data-page="smarthome">
-            <i class="fas fa-lightbulb"></i><span>Smart Home</span>
+            <div class="nav-icon"><i class="fas fa-house-chimney"></i></div>
+            <span class="nav-label">Smart Home</span>
         </a>
         <a class="nav-link" data-page="network">
-            <i class="fas fa-network-wired"></i><span>Network</span>
+            <div class="nav-icon"><i class="fas fa-wifi"></i></div>
+            <span class="nav-label">Network</span>
         </a>
         <a class="nav-link" data-page="planner">
-            <i class="fas fa-calendar-days"></i><span>Planner</span>
+            <div class="nav-icon"><i class="fas fa-calendar-days"></i></div>
+            <span class="nav-label">Planner</span>
         </a>
     </nav>
 
-    <div class="sidebar-footer">
-        <button class="collapse-btn" id="collapse-btn" onclick="toggleSidebar()">
-            <i class="fas fa-chevron-left" id="collapse-icon"></i>
-        </button>
+    <div class="sidebar-footer-status">
+        <div class="sidebar-stat-row">
+            <i class="fas fa-microchip"></i><span>CPU</span>
+            <span class="sidebar-stat-val" id="sidebar-cpu">—</span>
+        </div>
+        <div class="sidebar-stat-row">
+            <i class="fas fa-temperature-half"></i><span>Temp</span>
+            <span class="sidebar-stat-val" id="sidebar-temp">—</span>
+        </div>
+        <div class="sidebar-stat-row">
+            <i class="fas fa-circle" style="color:var(--ios-green);font-size:7px"></i>
+            <span>Online</span>
+        </div>
     </div>
 </aside>
 
-<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<!-- ── Main ─────────────────────────────────────────────────────────────────── -->
 <div class="main" id="main">
 
-    <!-- Top bar -->
-    <header class="topbar">
-        <div class="topbar-title" id="page-title">Overview</div>
-        <div class="topbar-clock">
-            <div class="time" id="clock">00:00:00</div>
-            <div class="date" id="date">—</div>
+    <!-- iOS Navigation Bar -->
+    <header class="navbar">
+        <div class="navbar-left">
+            <span class="navbar-date" id="date">—</span>
         </div>
-        <div class="topbar-right">
-            <div class="quick-stat" id="qs-cpu">
-                <i class="fas fa-microchip"></i><span id="qs-cpu-val">—</span>
-            </div>
-            <div class="quick-stat" id="qs-temp">
-                <i class="fas fa-temperature-half"></i><span id="qs-temp-val">—</span>
-            </div>
-            <div class="status-dot"><i class="fas fa-circle"></i></div>
+        <div class="navbar-right">
+            <span class="navbar-stat"><i class="fas fa-microchip"></i><span id="qs-cpu-val">—</span></span>
+            <span class="navbar-stat"><i class="fas fa-temperature-half"></i><span id="qs-temp-val">—</span></span>
+            <span class="navbar-time" id="clock">00:00:00</span>
         </div>
     </header>
+
+    <!-- Large Title -->
+    <div class="page-header">
+        <h1 class="page-large-title" id="page-title">Overview</h1>
+    </div>
 
     <!-- ══ PAGE: Overview ══════════════════════════════════════════════════ -->
     <section class="page active" id="page-overview">
         <div class="grid grid-3">
+
             <!-- Weather -->
-            <div class="card card-weather">
+            <div class="card">
                 <div class="card-header">
-                    <i class="fas fa-cloud-sun" style="color:#d97706"></i>
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#FF9F0A,#E8640C)"><i class="fas fa-cloud-sun"></i></div>
                     <span>Weather</span>
                     <button class="hdr-btn" onclick="requestLocation()"><i class="fas fa-location-crosshairs"></i></button>
                 </div>
@@ -80,27 +99,27 @@
             </div>
 
             <!-- System -->
-            <div class="card card-system">
+            <div class="card">
                 <div class="card-header">
-                    <i class="fas fa-microchip" style="color:#7c3aed"></i>
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#BF5AF2,#7B2FBE)"><i class="fas fa-microchip"></i></div>
                     <span>System</span>
-                    <span class="badge" style="background:rgba(124,58,237,.18);color:#7c3aed">Pi</span>
+                    <span class="badge">Pi</span>
                 </div>
                 <div class="gauges-grid">
                     <div class="gauge-wrap">
-                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#1e1e2e" stroke-width="8" fill="none"/><path id="g-cpu" d="M10 55 A40 40 0 0 1 90 55" stroke="#7c3aed" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
+                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#2C2C2E" stroke-width="8" fill="none"/><path id="g-cpu" d="M10 55 A40 40 0 0 1 90 55" stroke="#5E5CE6" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
                         <div class="gauge-label">CPU</div><div class="gauge-val" id="v-cpu">0%</div>
                     </div>
                     <div class="gauge-wrap">
-                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#1e1e2e" stroke-width="8" fill="none"/><path id="g-ram" d="M10 55 A40 40 0 0 1 90 55" stroke="#2563eb" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
+                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#2C2C2E" stroke-width="8" fill="none"/><path id="g-ram" d="M10 55 A40 40 0 0 1 90 55" stroke="#0A84FF" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
                         <div class="gauge-label">RAM</div><div class="gauge-val" id="v-ram">0%</div>
                     </div>
                     <div class="gauge-wrap">
-                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#1e1e2e" stroke-width="8" fill="none"/><path id="g-disk" d="M10 55 A40 40 0 0 1 90 55" stroke="#059669" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
+                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#2C2C2E" stroke-width="8" fill="none"/><path id="g-disk" d="M10 55 A40 40 0 0 1 90 55" stroke="#30D158" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
                         <div class="gauge-label">Disk</div><div class="gauge-val" id="v-disk">0%</div>
                     </div>
                     <div class="gauge-wrap">
-                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#1e1e2e" stroke-width="8" fill="none"/><path id="g-temp" d="M10 55 A40 40 0 0 1 90 55" stroke="#dc2626" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
+                        <svg viewBox="0 0 100 60" class="gauge-svg"><path d="M10 55 A40 40 0 0 1 90 55" stroke="#2C2C2E" stroke-width="8" fill="none"/><path id="g-temp" d="M10 55 A40 40 0 0 1 90 55" stroke="#FF453A" stroke-width="8" fill="none" stroke-dasharray="125.6" stroke-dashoffset="125.6" stroke-linecap="round"/></svg>
                         <div class="gauge-label">Temp</div><div class="gauge-val" id="v-temp">—</div>
                     </div>
                 </div>
@@ -111,9 +130,9 @@
             </div>
 
             <!-- Pi-hole -->
-            <div class="card card-pihole">
+            <div class="card">
                 <div class="card-header">
-                    <i class="fas fa-shield-halved" style="color:#dc2626"></i>
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#FF453A,#C01010)"><i class="fas fa-shield-halved"></i></div>
                     <span>Ad Blocker</span>
                     <label class="toggle">
                         <input type="checkbox" id="pihole-toggle" onchange="togglePihole(this.checked)">
@@ -125,18 +144,21 @@
         </div>
 
         <!-- Quick Links -->
-        <div class="card mt" style="margin-top:1.25rem">
-            <div class="card-header"><i class="fas fa-grid-2" style="color:#2563eb"></i><span>Quick Links</span></div>
+        <div class="card mt">
+            <div class="card-header">
+                <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-grid-2"></i></div>
+                <span>Quick Links</span>
+            </div>
             <div class="links-grid">
-                <a href="http://pi.hole/admin" target="_blank" class="link-tile"><i class="fas fa-shield-halved"></i><span>Pi-hole</span></a>
-                <a href="https://open.spotify.com" target="_blank" class="link-tile"><i class="fab fa-spotify"></i><span>Spotify</span></a>
-                <a href="https://www.youtube.com" target="_blank" class="link-tile"><i class="fab fa-youtube"></i><span>YouTube</span></a>
+                <a href="http://pi.hole/admin" target="_blank" class="link-tile"><i class="fas fa-shield-halved" style="color:#FF453A"></i><span>Pi-hole</span></a>
+                <a href="https://open.spotify.com" target="_blank" class="link-tile"><i class="fab fa-spotify" style="color:#1DB954"></i><span>Spotify</span></a>
+                <a href="https://www.youtube.com" target="_blank" class="link-tile"><i class="fab fa-youtube" style="color:#FF453A"></i><span>YouTube</span></a>
                 <a href="https://github.com" target="_blank" class="link-tile"><i class="fab fa-github"></i><span>GitHub</span></a>
-                <a href="https://www.reddit.com" target="_blank" class="link-tile"><i class="fab fa-reddit-alien"></i><span>Reddit</span></a>
-                <a href="https://news.ycombinator.com" target="_blank" class="link-tile"><i class="fab fa-y-combinator"></i><span>HN</span></a>
-                <a href="https://discord.com/app" target="_blank" class="link-tile"><i class="fab fa-discord"></i><span>Discord</span></a>
-                <a href="https://www.twitch.tv" target="_blank" class="link-tile"><i class="fab fa-twitch"></i><span>Twitch</span></a>
-                <a href="https://calendar.google.com" target="_blank" class="link-tile"><i class="fas fa-calendar-days"></i><span>Calendar</span></a>
+                <a href="https://www.reddit.com" target="_blank" class="link-tile"><i class="fab fa-reddit-alien" style="color:#FF9F0A"></i><span>Reddit</span></a>
+                <a href="https://news.ycombinator.com" target="_blank" class="link-tile"><i class="fab fa-y-combinator" style="color:#FF9F0A"></i><span>HN</span></a>
+                <a href="https://discord.com/app" target="_blank" class="link-tile"><i class="fab fa-discord" style="color:#5E5CE6"></i><span>Discord</span></a>
+                <a href="https://www.twitch.tv" target="_blank" class="link-tile"><i class="fab fa-twitch" style="color:#BF5AF2"></i><span>Twitch</span></a>
+                <a href="https://calendar.google.com" target="_blank" class="link-tile"><i class="fas fa-calendar-days" style="color:#30D158"></i><span>Calendar</span></a>
             </div>
         </div>
     </section>
@@ -144,22 +166,23 @@
     <!-- ══ PAGE: Media ════════════════════════════════════════════════════ -->
     <section class="page" id="page-media">
         <div class="grid grid-media">
+
             <!-- Spotify -->
-            <div class="card card-spotify">
+            <div class="card">
                 <div class="card-header">
-                    <i class="fab fa-spotify" style="color:#1DB954;font-size:1.3rem"></i>
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#1DB954,#0D7A38)"><i class="fab fa-spotify"></i></div>
                     <span>Spotify</span>
                     <div class="spotify-device-label" id="spotify-device"></div>
                 </div>
                 <div class="spotify-auth" id="spotify-auth">
                     <div style="font-size:4rem;color:#1DB954"><i class="fab fa-spotify"></i></div>
-                    <p style="color:var(--muted);font-size:.88rem;text-align:center;max-width:200px">Control your Spotify playback from anywhere on your network</p>
+                    <p style="color:var(--sys-label-2);font-size:15px;text-align:center;max-width:220px;line-height:1.5">Control your Spotify playback from anywhere on your network</p>
                     {% if spotify_client_id %}
                     <a href="/api/spotify/auth" class="btn btn-spotify"><i class="fab fa-spotify"></i> Connect Spotify</a>
                     {% else %}
-                    <p style="font-size:.8rem;color:var(--subtle);text-align:center">Add <code>SPOTIFY_CLIENT_ID</code> to .env</p>
+                    <p style="font-size:13px;color:var(--sys-label-3);text-align:center">Add <code>SPOTIFY_CLIENT_ID</code> to .env</p>
                     {% endif %}
-                    <p style="font-size:.75rem;color:var(--subtle)">Requires Spotify Premium</p>
+                    <p style="font-size:13px;color:var(--sys-label-3)">Requires Spotify Premium</p>
                 </div>
                 <div class="spotify-player" id="spotify-player" style="display:none">
                     <div class="album-art-wrap">
@@ -184,21 +207,30 @@
                         <button class="ctrl-btn" id="btn-repeat" onclick="spotifyAction('repeat')"><i class="fas fa-repeat"></i></button>
                     </div>
                     <div class="volume-row">
-                        <i class="fas fa-volume-low"></i>
+                        <i class="fas fa-volume-low" style="color:var(--sys-label-3)"></i>
                         <input type="range" id="vol-slider" class="vol-slider" min="0" max="100" value="50" oninput="setVolume(this.value)">
-                        <i class="fas fa-volume-high"></i>
+                        <i class="fas fa-volume-high" style="color:var(--sys-label-3)"></i>
                         <span class="vol-value" id="vol-value">50%</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Right column: network stats -->
+            <!-- Right column -->
             <div class="media-side">
                 <div class="card">
-                    <div class="card-header"><i class="fas fa-network-wired" style="color:#059669"></i><span>Network I/O</span></div>
+                    <div class="card-header">
+                        <div class="card-header-icon" style="background:linear-gradient(135deg,#30D158,#0D9348)"><i class="fas fa-network-wired"></i></div>
+                        <span>Network I/O</span>
+                    </div>
                     <div class="net-items">
-                        <div class="net-item"><div class="net-icon upload"><i class="fas fa-arrow-up"></i></div><div><div class="net-label">Upload</div><div class="net-val" id="net-up">—</div></div></div>
-                        <div class="net-item"><div class="net-icon download"><i class="fas fa-arrow-down"></i></div><div><div class="net-label">Download</div><div class="net-val" id="net-down">—</div></div></div>
+                        <div class="net-item">
+                            <div class="net-icon upload"><i class="fas fa-arrow-up"></i></div>
+                            <div><div class="net-label">Upload</div><div class="net-val" id="net-up">—</div></div>
+                        </div>
+                        <div class="net-item">
+                            <div class="net-icon download"><i class="fas fa-arrow-down"></i></div>
+                            <div><div class="net-label">Download</div><div class="net-val" id="net-down">—</div></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -209,7 +241,6 @@
     <section class="page" id="page-smarthome">
 
         {% if ha_token_set %}
-        <!-- ── HA connected ─────────────────────────────────────────── -->
         <div class="sh-toolbar">
             <div class="domain-chips" id="domain-chips">
                 <button class="domain-chip active" data-domain="all">All</button>
@@ -222,7 +253,6 @@
         <div class="device-grid" id="device-grid"></div>
 
         {% else %}
-        <!-- ── HA not configured ────────────────────────────────────── -->
         <div class="ha-setup-card">
             <div class="ha-setup-icon"><i class="fas fa-house-chimney"></i></div>
             <h2>Connect Home Assistant</h2>
@@ -251,12 +281,11 @@
                 <strong>Also works without HA</strong> — direct Hue and Kasa control is still available below.
             </div>
 
-            <!-- Fallback direct controls -->
-            <div class="grid grid-2" style="margin-top:1.5rem">
+            <div class="grid grid-2" style="margin-top:1.5rem;width:100%">
                 <div class="card">
                     <div class="card-header">
-                        <i class="fas fa-lightbulb" style="color:#d97706"></i>
-                        <span>Philips Hue (direct)</span>
+                        <div class="card-header-icon" style="background:linear-gradient(135deg,#FF9F0A,#E8640C)"><i class="fas fa-lightbulb"></i></div>
+                        <span>Hue (direct)</span>
                         <button class="hdr-btn" onclick="fetchHue()"><i class="fas fa-rotate"></i></button>
                     </div>
                     <div id="hue-content">
@@ -273,8 +302,8 @@
                 </div>
                 <div class="card">
                     <div class="card-header">
-                        <i class="fas fa-plug" style="color:#2563eb"></i>
-                        <span>Kasa Plugs (direct)</span>
+                        <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-plug"></i></div>
+                        <span>Kasa (direct)</span>
                         <button class="hdr-btn" onclick="fetchPlugs()"><i class="fas fa-rotate"></i></button>
                     </div>
                     <div id="plugs-content">
@@ -293,10 +322,9 @@
 
     <!-- ══ PAGE: Network ══════════════════════════════════════════════════ -->
     <section class="page" id="page-network">
-        <!-- Uptime monitors -->
         <div class="card mb">
             <div class="card-header">
-                <i class="fas fa-heart-pulse" style="color:#dc2626"></i>
+                <div class="card-header-icon" style="background:linear-gradient(135deg,#FF453A,#C01010)"><i class="fas fa-heart-pulse"></i></div>
                 <span>Uptime Monitor</span>
                 <button class="hdr-btn" onclick="fetchUptime()"><i class="fas fa-rotate"></i></button>
             </div>
@@ -308,10 +336,9 @@
             </form>
         </div>
 
-        <!-- Device map -->
         <div class="card">
             <div class="card-header">
-                <i class="fas fa-diagram-project" style="color:#2563eb"></i>
+                <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-diagram-project"></i></div>
                 <span>Network Devices</span>
                 <button class="hdr-btn" onclick="fetchDevices()"><i class="fas fa-rotate"></i></button>
             </div>
@@ -322,10 +349,10 @@
     <!-- ══ PAGE: Planner ══════════════════════════════════════════════════ -->
     <section class="page" id="page-planner">
         <div class="grid grid-planner">
-            <!-- Calendar -->
+
             <div class="card">
                 <div class="card-header">
-                    <i class="fas fa-calendar-days" style="color:#0d9488"></i>
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#64D2FF,#0A84FF)"><i class="fas fa-calendar-days"></i></div>
                     <span>Upcoming Events</span>
                 </div>
                 <div id="calendar-content">
@@ -333,11 +360,12 @@
                 </div>
             </div>
 
-            <!-- Lists -->
             <div class="lists-col">
-                <!-- Todo -->
                 <div class="card">
-                    <div class="card-header"><i class="fas fa-check-square" style="color:#7c3aed"></i><span>To-Do</span></div>
+                    <div class="card-header">
+                        <div class="card-header-icon" style="background:linear-gradient(135deg,#BF5AF2,#7B2FBE)"><i class="fas fa-check-square"></i></div>
+                        <span>To-Do</span>
+                    </div>
                     <div id="todo-list" class="list-items"></div>
                     <form class="add-row" onsubmit="addListItem('todo', event)">
                         <input type="text" id="todo-input" placeholder="Add task…">
@@ -345,9 +373,11 @@
                     </form>
                 </div>
 
-                <!-- Grocery -->
                 <div class="card">
-                    <div class="card-header"><i class="fas fa-basket-shopping" style="color:#059669"></i><span>Groceries</span></div>
+                    <div class="card-header">
+                        <div class="card-header-icon" style="background:linear-gradient(135deg,#30D158,#0D9348)"><i class="fas fa-basket-shopping"></i></div>
+                        <span>Groceries</span>
+                    </div>
                     <div id="grocery-list" class="list-items"></div>
                     <form class="add-row" onsubmit="addListItem('grocery', event)">
                         <input type="text" id="grocery-input" placeholder="Add item…">
@@ -358,8 +388,28 @@
         </div>
     </section>
 
-
 </div><!-- /main -->
+
+<!-- ── Bottom Tab Bar (iPhone) ──────────────────────────────────────────────── -->
+<nav class="tab-bar" id="tab-bar">
+    <div class="tab-bar-inner">
+        <button class="tab-item active" data-page="overview">
+            <i class="fas fa-gauge-high"></i><span>Overview</span>
+        </button>
+        <button class="tab-item" data-page="media">
+            <i class="fas fa-music"></i><span>Media</span>
+        </button>
+        <button class="tab-item" data-page="smarthome">
+            <i class="fas fa-house-chimney"></i><span>Home</span>
+        </button>
+        <button class="tab-item" data-page="network">
+            <i class="fas fa-wifi"></i><span>Network</span>
+        </button>
+        <button class="tab-item" data-page="planner">
+            <i class="fas fa-calendar-days"></i><span>Planner</span>
+        </button>
+    </div>
+</nav>
 
 <div class="toasts" id="toasts"></div>
 

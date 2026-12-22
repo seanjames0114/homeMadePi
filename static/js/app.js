@@ -32,9 +32,9 @@ const PAGE_TITLES = { overview: 'Overview', media: 'Media', smarthome: 'Smart Ho
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.nav-link, .tab-item').forEach(l => l.classList.remove('active'));
     document.getElementById('page-' + id).classList.add('active');
-    document.querySelector(`.nav-link[data-page="${id}"]`).classList.add('active');
+    document.querySelectorAll(`[data-page="${id}"]`).forEach(el => el.classList.add('active'));
     document.getElementById('page-title').textContent = PAGE_TITLES[id] || id;
     location.hash = id;
     if (id === 'media')     { fetchSpotify(); }
@@ -48,6 +48,9 @@ function showPage(id) {
 
 document.querySelectorAll('.nav-link').forEach(link => {
     link.addEventListener('click', () => showPage(link.dataset.page));
+});
+document.querySelectorAll('.tab-item').forEach(tab => {
+    tab.addEventListener('click', () => showPage(tab.dataset.page));
 });
 
 function toggleSidebar() {
@@ -90,9 +93,13 @@ async function fetchSystem() {
         document.getElementById('v-ram-detail').textContent = d.ram_used != null ? `${(d.ram_used/1024).toFixed(1)} / ${(d.ram_total/1024).toFixed(1)} GB` : '—';
         document.getElementById('v-disk-detail').textContent = d.disk_used != null ? `${(d.disk_used).toFixed(0)} / ${(d.disk_total).toFixed(0)} GB` : '—';
 
-        // Topbar quick stats
+        // Navbar + sidebar stats
         document.getElementById('qs-cpu-val').textContent  = cpu.toFixed(0) + '%';
         document.getElementById('qs-temp-val').textContent = temp != null ? temp.toFixed(1) + '°C' : '—';
+        const sc = document.getElementById('sidebar-cpu');
+        const st = document.getElementById('sidebar-temp');
+        if (sc) sc.textContent = cpu.toFixed(0) + '%';
+        if (st) st.textContent = temp != null ? temp.toFixed(1) + '°C' : '—';
 
         // Network I/O on media page
         if (d.net_sent_mb != null) document.getElementById('net-up').textContent   = d.net_sent_mb.toFixed(1) + ' MB/s';
