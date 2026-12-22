@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import hmac
 import json
 import os
 import re
@@ -14,7 +15,7 @@ from pathlib import Path
 import psutil
 import requests
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, session
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 load_dotenv()
 
@@ -53,9 +54,84 @@ ICAL_URL              = os.environ.get("ICAL_URL", "")
 KASA_HOSTS            = [h.strip() for h in os.environ.get("KASA_HOSTS", "").split(",") if h.strip()]
 ANTHROPIC_API_KEY     = os.environ.get("ANTHROPIC_API_KEY", "")
 DASHBOARD_USER        = os.environ.get("DASHBOARD_USER", "there")
+ADMIN_PASSWORD        = os.environ.get("ADMIN_PASSWORD", "")
+GUEST_PASSWORD        = os.environ.get("GUEST_PASSWORD", "")
+
+app.permanent_session_lifetime = timedelta(days=30)
 
 DATA_DIR = Path(__file__).parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+_PUBLIC_ENDPOINTS = {"login", "static"}
+_GUEST_WRITE_PATHS = {"/api/spotify/control"}
+_ADMIN_ONLY_GET_PATHS = {"/api/spotify/auth", "/api/spotify/callback"}
+_login_failures: dict = {}
+_MAX_FAILURES, _LOCKOUT_SECS = 5, 300
+
+def _locked_out(ip: str) -> bool:
+    count, since = _login_failures.get(ip, (0, 0))
+    if time.time() - since > _LOCKOUT_SECS:
+        _login_failures.pop(ip, None)
+        return False
+    return count >= _MAX_FAILURES
+
+def _record_failure(ip: str):
+    count, since = _login_failures.get(ip, (0, time.time()))
+    if time.time() - since > _LOCKOUT_SECS:
+        count, since = 0, time.time()
+    _login_failures[ip] = (count + 1, since)
+
+def _password_matches(given: str, expected: str) -> bool:
+    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
+
+@app.before_request
+def require_login():
+    if request.endpoint in _PUBLIC_ENDPOINTS:
+        return None
+    role = session.get("role")
+    is_api = request.path.startswith("/api/")
+    if role not in ("admin", "guest"):
+        if is_api:
+            return jsonify({"error": "login_required"}), 401
+        return redirect(url_for("login"))
+    if role == "guest":
+        is_write = request.method not in ("GET", "HEAD", "OPTIONS")
+        if (is_write and request.path not in _GUEST_WRITE_PATHS) or request.path in _ADMIN_ONLY_GET_PATHS:
+            return jsonify({"error": "admin_only"}), 403
+    return None
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if session.get("role") in ("admin", "guest"):
+        return redirect(url_for("index"))
+    error = None
+    if not ADMIN_PASSWORD:
+        error = "No ADMIN_PASSWORD set. Add it to .env and restart."
+    elif request.method == "POST":
+        ip = request.remote_addr or "?"
+        if _locked_out(ip):
+            error = "Too many attempts. Try again in a few minutes."
+        else:
+            pw = request.form.get("password", "")
+            role = ("admin" if _password_matches(pw, ADMIN_PASSWORD)
+                    else "guest" if _password_matches(pw, GUEST_PASSWORD)
+                    else None)
+            if role:
+                _login_failures.pop(ip, None)
+                session.clear()
+                session["role"] = role
+                session.permanent = True
+                return redirect(url_for("index"))
+            _record_failure(ip)
+            time.sleep(0.5)
+            error = "Wrong password. Try again."
+    return render_template("login.html", error=error, guest_enabled=bool(GUEST_PASSWORD))
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 # ── Data helpers ──────────────────────────────────────────────────────────────
 def load_json(name: str) -> list:
@@ -83,6 +159,7 @@ def index():
         kasa_available=KASA_AVAILABLE,
         ai_configured=bool(ANTHROPIC_AVAILABLE and ANTHROPIC_API_KEY),
         dashboard_user=DASHBOARD_USER,
+        role=session.get("role", "admin"),
     )
 
 # ── System ────────────────────────────────────────────────────────────────────

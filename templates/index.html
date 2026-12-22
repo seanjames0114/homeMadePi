@@ -71,6 +71,11 @@
             <i class="fas fa-circle" style="color:var(--ios-green);font-size:7px"></i>
             <span>Online</span>
         </div>
+        <form action="/logout" method="post" style="margin-top:12px">
+            <button type="submit" class="logout-btn">
+                <i class="fas fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+        </form>
     </div>
 </aside>
 
@@ -97,15 +102,17 @@
     <!-- ══ PAGE: Overview ══════════════════════════════════════════════════ -->
     <section class="page active" id="page-overview">
 
-        <!-- Greeting -->
-        <div class="overview-greeting">
+        <!-- Hero greeting banner -->
+        <div class="overview-hero">
             <div>
-                <div class="overview-greet-label">Good to see you</div>
-                <h1 class="overview-greet-name" id="overview-greet-name">Home</h1>
+                <div class="overview-hero-text">Good to see you</div>
+                <div class="overview-hero-name" id="overview-greet-name">Home</div>
+                <div class="overview-hero-sub">Your home at a glance</div>
             </div>
-            <button class="overview-customize-btn" onclick="openTileCustomizer()" title="Customize tiles">
-                <i class="fas fa-sliders"></i>
-            </button>
+            <div style="display:flex;align-items:flex-start;gap:10px">
+                <i class="fas fa-house-chimney overview-hero-icon"></i>
+                <button class="overview-customize-btn-hero" onclick="openTileCustomizer()" title="Customize"><i class="fas fa-sliders"></i></button>
+            </div>
         </div>
 
         <!-- Stat strip -->

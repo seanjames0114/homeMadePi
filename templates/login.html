@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeMade Pi — Sign In</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --orange: #C47845;
+    --green: #5E9B6E;
+    --bg: #F5F0EA;
+    --card: #FFFFFF;
+    --text: #1A1310;
+    --text2: #6B5D52;
+    --sep: #E8DFD6;
+    --font: -apple-system,"SF Pro Display","Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); font-family: var(--font); padding: 20px;
+  }
+  .login-wrap { width: 100%; max-width: 380px; }
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo-icon {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: linear-gradient(135deg, #C47845, #9A5230);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 28px; color: #fff; margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(196,120,69,.3);
+  }
+  .login-logo-name { font-size: 22px; font-weight: 800; color: var(--text); letter-spacing: -.4px; }
+  .login-logo-sub  { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .login-card {
+    background: var(--card); border-radius: 20px; padding: 28px;
+    box-shadow: 0 4px 32px rgba(0,0,0,.08), 0 1px 4px rgba(0,0,0,.05);
+    border: 1px solid var(--sep);
+  }
+  .login-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .login-card > p { font-size: 14px; color: var(--text2); margin-bottom: 22px; }
+  .form-group { margin-bottom: 16px; }
+  label { font-size: 13px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 6px; }
+  input[type=password] {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1.5px solid var(--sep); background: var(--bg);
+    font-size: 16px; color: var(--text); font-family: var(--font);
+    outline: none; transition: border-color .2s;
+  }
+  input[type=password]:focus { border-color: var(--orange); }
+  .login-btn {
+    width: 100%; padding: 14px; border-radius: 14px;
+    background: linear-gradient(135deg, #C47845, #9A5230);
+    color: #fff; font-size: 16px; font-weight: 700;
+    border: none; cursor: pointer; font-family: var(--font);
+    box-shadow: 0 4px 16px rgba(196,120,69,.35);
+    transition: opacity .2s;
+  }
+  .login-btn:hover { opacity: .9; }
+  .error-msg {
+    background: rgba(196,69,69,.1); border: 1px solid rgba(196,69,69,.25);
+    color: #9B3030; border-radius: 10px; padding: 10px 14px;
+    font-size: 13px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .guest-hint { text-align: center; margin-top: 16px; font-size: 13px; color: var(--text2); }
+  .guest-hint strong { color: var(--green); }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-logo">
+    <div class="login-logo-icon"><i class="fas fa-house-chimney"></i></div>
+    <div class="login-logo-name">HomeMade Pi</div>
+    <div class="login-logo-sub">Your home, your dashboard</div>
+  </div>
+  <div class="login-card">
+    <h2>Welcome back</h2>
+    <p>Enter your password to access your home dashboard.</p>
+    {% if error %}
+    <div class="error-msg"><i class="fas fa-circle-exclamation"></i> {{ error }}</div>
+    {% endif %}
+    <form method="post">
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Enter password" autofocus autocomplete="current-password">
+      </div>
+      <button type="submit" class="login-btn">Sign In &nbsp;<i class="fas fa-arrow-right"></i></button>
+    </form>
+    {% if guest_enabled %}
+    <p class="guest-hint">Guests can enter the <strong>guest password</strong> to browse in view-only mode.</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>
