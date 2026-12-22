@@ -9,6 +9,11 @@ function toast(msg, type = 'info', ms = 3000) {
 
 async function api(path, opts = {}) {
     const r = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+    if (r.status === 401 || r.status === 403) {
+        const body = await r.clone().json().catch(() => ({}));
+        if (body.error === 'login_required') { location.href = '/login'; throw new Error('Signed out'); }
+        if (body.error === 'admin_only') throw new Error('Guests can only control music');
+    }
     if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
     return r.json();
 }
@@ -99,9 +104,6 @@ function toggleSidebar() {
     document.body.classList.toggle('sidebar-collapsed', collapsed);
 }
 
-// Deep-link on load
-const initPage = location.hash.replace('#', '') || 'overview';
-showPage(initPage);
 
 /* ── System stats ────────────────────────────────────────────────────────────── */
 function setGauge(id, pct, maxPct = 100) {
@@ -110,13 +112,16 @@ function setGauge(id, pct, maxPct = 100) {
     if (el) el.style.strokeDashoffset = 125.6 * (1 - p);
 }
 
+let lastNet = null;
+const GB = 1024 ** 3;
+
 async function fetchSystem() {
     try {
         const d = await api('/api/system');
-        const cpu = d.cpu_pct ?? 0;
-        const ram = d.ram_pct ?? 0;
-        const disk = d.disk_pct ?? 0;
-        const temp = d.cpu_temp;
+        const cpu = d.cpu?.percent ?? 0;
+        const ram = d.memory?.percent ?? 0;
+        const disk = d.disk?.percent ?? 0;
+        const temp = d.temperature;
         const tempPct = temp != null ? Math.min(temp / 85, 1) * 100 : 0;
 
         // Bar widths (new design)
@@ -135,9 +140,9 @@ async function fetchSystem() {
         document.getElementById('v-temp').textContent = temp != null ? temp.toFixed(1) + '°C' : '—';
 
         const ramDetail = document.getElementById('v-ram-detail');
-        if (ramDetail) ramDetail.textContent = d.ram_used != null ? `${(d.ram_used/1024).toFixed(1)} / ${(d.ram_total/1024).toFixed(1)} GB` : '—';
+        if (ramDetail) ramDetail.textContent = d.memory ? `${(d.memory.used / GB).toFixed(1)} / ${(d.memory.total / GB).toFixed(1)} GB` : '—';
         const diskDetail = document.getElementById('v-disk-detail');
-        if (diskDetail) diskDetail.textContent = d.disk_used != null ? `${(d.disk_used).toFixed(0)} / ${(d.disk_total).toFixed(0)} GB` : '—';
+        if (diskDetail) diskDetail.textContent = d.disk ? `${(d.disk.used / GB).toFixed(0)} / ${(d.disk.total / GB).toFixed(0)} GB` : '—';
 
         // Navbar + sidebar stats
         document.getElementById('qs-cpu-val').textContent  = cpu.toFixed(0) + '%';
@@ -147,9 +152,16 @@ async function fetchSystem() {
         if (sc) sc.textContent = cpu.toFixed(0) + '%';
         if (st) st.textContent = temp != null ? temp.toFixed(1) + '°C' : '—';
 
-        // Network I/O on media page
-        if (d.net_sent_mb != null) document.getElementById('net-up').textContent   = d.net_sent_mb.toFixed(1) + ' MB/s';
-        if (d.net_recv_mb != null) document.getElementById('net-down').textContent = d.net_recv_mb.toFixed(1) + ' MB/s';
+        // Network I/O on media page: the backend reports byte totals, so turn them into a rate
+        const now = Date.now();
+        const up = document.getElementById('net-up'), down = document.getElementById('net-down');
+        if (d.network && lastNet && up && down) {
+            const secs = (now - lastNet.t) / 1000;
+            const rate = b => { const kb = Math.max(0, b) / secs / 1024; return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB/s' : kb.toFixed(0) + ' KB/s'; };
+            up.textContent   = rate(d.network.bytes_sent - lastNet.sent);
+            down.textContent = rate(d.network.bytes_recv - lastNet.recv);
+        }
+        if (d.network) lastNet = { t: now, sent: d.network.bytes_sent, recv: d.network.bytes_recv };
     } catch {}
 }
 fetchSystem();
@@ -159,56 +171,75 @@ setInterval(fetchSystem, 5000);
 function requestLocation() {
     if (!navigator.geolocation) { toast('Geolocation not supported', 'error'); return; }
     navigator.geolocation.getCurrentPosition(
-        pos => fetchWeather(pos.coords.latitude, pos.coords.longitude),
-        () => fetchWeather(null, null)
+        pos => {
+            const loc = { lat: pos.coords.latitude.toFixed(3), lon: pos.coords.longitude.toFixed(3) };
+            localStorage.setItem('wx-loc', JSON.stringify(loc));
+            fetchWeather();
+            toast('Location saved for weather', 'success');
+        },
+        () => toast('Location permission denied', 'error')
     );
 }
 
-const WX_ICONS = { 0:'☀️', 1:'🌤', 2:'⛅', 3:'☁️', 45:'🌫', 48:'🌫', 51:'🌦', 53:'🌦', 55:'🌧', 61:'🌧', 63:'🌧', 65:'🌨', 71:'❄️', 73:'❄️', 75:'❄️', 80:'🌦', 81:'🌧', 82:'⛈', 95:'⛈', 96:'⛈', 99:'⛈' };
-const WX_DESC = { 0:'Clear sky', 1:'Mainly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Foggy', 48:'Icy fog', 51:'Light drizzle', 53:'Drizzle', 55:'Heavy drizzle', 61:'Light rain', 63:'Rain', 65:'Heavy rain', 71:'Light snow', 73:'Snow', 75:'Heavy snow', 80:'Showers', 81:'Rain showers', 82:'Heavy showers', 95:'Thunderstorm', 96:'Thunderstorm+hail', 99:'Heavy thunderstorm' };
+const WX_ICONS = { 0:'☀️', 1:'🌤', 2:'⛅', 3:'☁️', 45:'🌫', 48:'🌫', 51:'🌦', 53:'🌦', 55:'🌧', 56:'🌧', 57:'🌧', 61:'🌧', 63:'🌧', 65:'🌧', 66:'🌧', 67:'🌧', 71:'❄️', 73:'❄️', 75:'❄️', 77:'❄️', 80:'🌦', 81:'🌧', 82:'⛈', 85:'🌨', 86:'🌨', 95:'⛈', 96:'⛈', 99:'⛈' };
+const WX_DESC = { 0:'Clear sky', 1:'Mainly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Foggy', 48:'Icy fog', 51:'Light drizzle', 53:'Drizzle', 55:'Heavy drizzle', 56:'Freezing drizzle', 57:'Freezing drizzle', 61:'Light rain', 63:'Rain', 65:'Heavy rain', 66:'Freezing rain', 67:'Freezing rain', 71:'Light snow', 73:'Snow', 75:'Heavy snow', 77:'Snow grains', 80:'Showers', 81:'Rain showers', 82:'Heavy showers', 85:'Snow showers', 86:'Snow showers', 95:'Thunderstorm', 96:'Thunderstorm + hail', 99:'Heavy thunderstorm' };
 
-async function fetchWeather(lat, lon) {
+async function fetchWeather() {
     const el = document.getElementById('weather-content');
-    el.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Fetching…</span></div>';
+    let loc = {};
+    try { loc = JSON.parse(localStorage.getItem('wx-loc')) || {}; } catch {}
     try {
-        const params = lat != null ? { lat, lon } : {};
-        const d = await api('/api/weather?' + new URLSearchParams(params));
-        const icon = WX_ICONS[d.weathercode] || '🌡';
-        const desc = WX_DESC[d.weathercode] || 'Unknown';
-        const f = t => (t * 9/5 + 32).toFixed(0); // C→F display
+        const r = await api('/api/weather?' + new URLSearchParams(loc));
+        const cur = r.data?.current;
+        if (!cur) throw new Error(r.error || 'No data');
+        const daily = r.data.daily || {};
+        const code = cur.weather_code;
+        const days = (daily.time || []).slice(1, 5).map((t, i) => {
+            const day = new Date(t + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' });
+            return `<div class="wx-day"><div>${day}</div><div class="wx-day-icon">${WX_ICONS[daily.weather_code[i + 1]] || '🌡'}</div>
+                <div>${Math.round(daily.temperature_2m_max[i + 1])}° <span style="color:var(--subtle)">${Math.round(daily.temperature_2m_min[i + 1])}°</span></div></div>`;
+        }).join('');
         el.innerHTML = `
             <div class="weather-main">
-                <div class="weather-icon">${icon}</div>
+                <div class="weather-icon">${WX_ICONS[code] || '🌡'}</div>
                 <div>
-                    <div class="weather-temp">${d.temperature != null ? d.temperature.toFixed(0) + '°C' : '—'}</div>
-                    <div class="weather-desc">${desc}</div>
+                    <div class="weather-temp">${Math.round(cur.temperature_2m)}°F</div>
+                    <div class="weather-desc">${WX_DESC[code] || 'Unknown'}</div>
                 </div>
             </div>
             <div class="weather-details">
-                <div class="weather-row"><i class="fas fa-droplet"></i><span>Humidity ${d.humidity ?? '—'}%</span></div>
-                <div class="weather-row"><i class="fas fa-wind"></i><span>Wind ${d.windspeed != null ? d.windspeed.toFixed(0) + ' km/h' : '—'}</span></div>
-                <div class="weather-row"><i class="fas fa-eye"></i><span>Apparent ${d.apparent != null ? d.apparent.toFixed(0) + '°C' : '—'}</span></div>
-                ${d.location ? `<div class="weather-row"><i class="fas fa-location-dot"></i><span>${d.location}</span></div>` : ''}
-            </div>`;
-    } catch (e) { el.innerHTML = `<div class="loading" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i><span>${e.message}</span></div>`; }
+                <div class="weather-row"><span>Feels like ${Math.round(cur.apparent_temperature)}°F</span></div>
+                <div class="weather-row"><span>Humidity ${cur.relative_humidity_2m}%</span></div>
+                <div class="weather-row"><span>Wind ${Math.round(cur.wind_speed_10m)} mph</span></div>
+            </div>
+            ${days ? `<div class="wx-forecast">${days}</div>` : ''}
+            ${loc.lat ? '' : '<div class="wx-note">Showing New York. Tap the location button to use yours.</div>'}`;
+    } catch (e) { el.innerHTML = `<div class="loading" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i><span>Weather unavailable: ${e.message}</span></div>`; }
 }
-fetchWeather(null, null);
-setInterval(() => fetchWeather(null, null), 600000);
+fetchWeather();
+setInterval(fetchWeather, 600000);
 
 /* ── Pi-hole ─────────────────────────────────────────────────────────────────── */
 async function fetchPihole() {
+    const c = document.getElementById('pihole-content');
     try {
-        const d = await api('/api/pihole/stats');
+        const d = await api('/api/pihole/status');
+        if (!d.available) {
+            const msg = d.reason === 'auth_failed'
+                ? 'Pi-hole rejected the password. For Pi-hole v6, put an app password in <code>PIHOLE_API_TOKEN</code>.'
+                : 'Set <code>PIHOLE_HOST</code> and <code>PIHOLE_API_TOKEN</code> in .env';
+            c.innerHTML = `<div class="setup-hint"><i class="fas fa-circle-info"></i><div><strong>Pi-hole not reachable</strong><p>${msg}</p></div></div>`;
+            return;
+        }
         document.getElementById('pihole-toggle').checked = d.status === 'enabled';
-        const c = document.getElementById('pihole-content');
         c.innerHTML = `<div class="pihole-stats">
             <div class="phole-tile"><div class="num">${fmt(d.queries_today)}</div><div class="lbl">Queries today</div></div>
             <div class="phole-tile"><div class="num" style="color:var(--red)">${fmt(d.ads_blocked)}</div><div class="lbl">Ads blocked</div></div>
-            <div class="phole-tile"><div class="num" style="color:var(--yellow)">${d.block_pct != null ? d.block_pct.toFixed(1) + '%' : '—'}</div><div class="lbl">Block rate</div></div>
-            <div class="phole-tile"><div class="num">${fmt(d.domains_on_blocklist)}</div><div class="lbl">Blocklist size</div></div>
+            <div class="phole-tile"><div class="num" style="color:var(--yellow)">${d.ads_percentage != null ? Number(d.ads_percentage).toFixed(1) + '%' : '—'}</div><div class="lbl">Block rate</div></div>
+            <div class="phole-tile"><div class="num">${fmt(d.domains_blocked)}</div><div class="lbl">Blocklist size</div></div>
         </div>`;
     } catch (e) {
-        document.getElementById('pihole-content').innerHTML = `<div class="setup-hint"><i class="fas fa-circle-info"></i><div><strong>Pi-hole not reachable</strong><p>Set <code>PIHOLE_HOST</code> and <code>PIHOLE_API_TOKEN</code> in .env</p></div></div>`;
+        c.innerHTML = `<div class="setup-hint"><i class="fas fa-circle-info"></i><div><strong>Pi-hole not reachable</strong><p>${e.message}</p></div></div>`;
     }
 }
 fetchPihole();
@@ -218,45 +249,47 @@ loadStatStrip();
 
 async function togglePihole(enable) {
     try {
-        const d = await api('/api/pihole/' + (enable ? 'enable' : 'disable'), { method: 'POST' });
-        toast('Pi-hole ' + (enable ? 'enabled' : 'disabled'), 'success');
+        await api('/api/pihole/toggle', { method: 'POST', body: JSON.stringify({ action: enable ? 'enable' : 'disable' }) });
+        toast('Ad blocking ' + (enable ? 'enabled' : 'disabled'), 'success');
+        fetchPihole();
     } catch (e) { toast('Pi-hole error: ' + e.message, 'error'); fetchPihole(); }
 }
 
 /* ── Spotify ─────────────────────────────────────────────────────────────────── */
 let spotifyPoller = null;
+let spotifyState = {};
 
 async function fetchSpotify() {
     if (!SPOTIFY_CLIENT_ID) return;
     try {
         const d = await api('/api/spotify/current');
-        if (d.error === 'no_token') { showSpotifyAuth(); return; }
+        if (!d.authenticated) { showSpotifyAuth(); return; }
         if (d.error) { return; }
+        spotifyState = d;
 
         document.getElementById('spotify-auth').style.display   = 'none';
         document.getElementById('spotify-player').style.display = 'flex';
 
-        document.getElementById('track-name').textContent   = d.name || 'Not playing';
+        document.getElementById('track-name').textContent   = d.track  || 'Not playing';
         document.getElementById('track-artist').textContent = d.artist || '—';
         document.getElementById('track-album').textContent  = d.album  || '—';
         document.getElementById('spotify-device').textContent = d.device || '';
 
         const art = document.getElementById('album-art');
         const ph  = document.getElementById('album-placeholder');
-        if (d.image) { art.src = d.image; art.style.display = 'block'; ph.style.display = 'none'; }
-        else         { art.style.display = 'none'; ph.style.display = 'flex'; }
+        if (d.album_art) { art.src = d.album_art; art.style.display = 'block'; ph.style.display = 'none'; }
+        else             { art.style.display = 'none'; ph.style.display = 'flex'; }
 
-        const pct = d.duration ? (d.progress / d.duration) * 100 : 0;
+        const pct = d.duration_ms ? (d.progress_ms / d.duration_ms) * 100 : 0;
         document.getElementById('prog-fill').style.width = pct + '%';
-        document.getElementById('prog-current').textContent = msToTime(d.progress || 0);
-        document.getElementById('prog-total').textContent   = msToTime(d.duration || 0);
+        document.getElementById('prog-current').textContent = msToTime(d.progress_ms || 0);
+        document.getElementById('prog-total').textContent   = msToTime(d.duration_ms || 0);
 
-        const playIcon = document.getElementById('play-icon');
-        playIcon.className = d.is_playing ? 'fas fa-pause' : 'fas fa-play';
+        document.getElementById('play-icon').className = d.playing ? 'fas fa-pause' : 'fas fa-play';
 
         const vol = d.volume ?? 50;
-        document.getElementById('vol-slider').value       = vol;
-        document.getElementById('vol-value').textContent  = vol + '%';
+        document.getElementById('vol-slider').value      = vol;
+        document.getElementById('vol-value').textContent = vol + '%';
 
         document.getElementById('btn-shuffle').classList.toggle('active', !!d.shuffle);
         document.getElementById('btn-repeat').classList.toggle('active', d.repeat && d.repeat !== 'off');
@@ -276,8 +309,18 @@ function msToTime(ms) {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+const REPEAT_NEXT = { off: 'context', context: 'track', track: 'off' };
+
+function spotifyControl(payload) {
+    return api('/api/spotify/control', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 async function spotifyAction(action) {
-    try { await api('/api/spotify/' + action, { method: 'POST' }); setTimeout(fetchSpotify, 300); }
+    const payload = { action };
+    if (action === 'playpause') payload.action = spotifyState.playing ? 'pause' : 'play';
+    if (action === 'shuffle')   payload.value  = !spotifyState.shuffle;
+    if (action === 'repeat')    payload.value  = REPEAT_NEXT[spotifyState.repeat || 'off'];
+    try { await spotifyControl(payload); setTimeout(fetchSpotify, 300); }
     catch (e) { toast('Spotify: ' + e.message, 'error'); }
 }
 
@@ -285,7 +328,7 @@ let volTimer = null;
 function setVolume(val) {
     document.getElementById('vol-value').textContent = val + '%';
     clearTimeout(volTimer);
-    volTimer = setTimeout(() => api('/api/spotify/volume?vol=' + val, { method: 'POST' }).catch(() => {}), 400);
+    volTimer = setTimeout(() => spotifyControl({ action: 'volume', value: parseInt(val) }).catch(() => {}), 400);
 }
 
 /* ── Home Assistant device control ──────────────────────────────────────────── */
@@ -566,12 +609,17 @@ async function fetchHue() {
     const el = document.getElementById('hue-content');
     el.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Loading…</span></div>';
     try {
-        const lights = await api('/api/lights/hue');
+        const d = await api('/api/lights/hue');
+        if (!d.available) {
+            const why = { auth_error: 'The bridge rejected HUE_USERNAME. Register again.', unreachable: 'Could not reach the Hue bridge at HUE_BRIDGE_IP.' }[d.reason] || 'Hue is not configured.';
+            el.innerHTML = `<div class="loading" style="color:var(--muted)">${why}</div>`; return;
+        }
+        const lights = d.lights;
         if (!lights.length) { el.innerHTML = '<div class="loading" style="color:var(--muted)">No lights found</div>'; return; }
         el.innerHTML = lights.map(l => `
             <div class="light-item">
                 <div class="light-bulb ${l.on ? 'on' : 'off'}" id="bulb-${l.id}"><i class="fas fa-lightbulb"></i></div>
-                <span class="light-name">${l.name}</span>
+                <span class="light-name">${escHtml(l.name)}${l.reachable ? '' : ' <span style="color:var(--subtle)">(offline)</span>'}</span>
                 <div class="light-controls">
                     <input type="range" class="brightness-slider" min="0" max="254" value="${l.brightness || 128}"
                         oninput="setHueBrightness('${l.id}', this.value)"
@@ -589,7 +637,7 @@ let hueTimers = {};
 function setHueBrightness(id, val) {
     clearTimeout(hueTimers[id]);
     hueTimers[id] = setTimeout(() => {
-        api(`/api/lights/hue/${id}`, { method: 'PUT', body: JSON.stringify({ bri: parseInt(val) }) }).catch(() => {});
+        api(`/api/lights/hue/${id}`, { method: 'PUT', body: JSON.stringify({ brightness: parseInt(val) }) }).catch(() => {});
     }, 300);
 }
 
@@ -598,6 +646,8 @@ async function toggleHue(id, on) {
         await api(`/api/lights/hue/${id}`, { method: 'PUT', body: JSON.stringify({ on }) });
         const bulb = document.getElementById('bulb-' + id);
         if (bulb) { bulb.className = `light-bulb ${on ? 'on' : 'off'}`; }
+        const slider = bulb?.parentElement.querySelector('.brightness-slider');
+        if (slider) slider.disabled = !on;
     } catch (e) { toast('Hue error: ' + e.message, 'error'); fetchHue(); }
 }
 
@@ -619,14 +669,16 @@ async function fetchPlugs() {
     const el = document.getElementById('plugs-content');
     el.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Scanning…</span></div>';
     try {
-        const plugs = await api('/api/plugs');
+        const d = await api('/api/plugs');
+        if (!d.available) { el.innerHTML = `<div class="loading" style="color:var(--muted)">${escHtml(d.error || 'Kasa unavailable')}</div>`; return; }
+        const plugs = d.devices;
         if (!plugs.length) { el.innerHTML = '<div class="loading" style="color:var(--muted)">No Kasa plugs found on network</div>'; return; }
         el.innerHTML = plugs.map(p => `
             <div class="plug-item">
                 <div class="plug-icon ${p.on ? 'on' : 'off'}" id="picon-${p.ip.replace(/\./g,'-')}"><i class="fas fa-plug"></i></div>
                 <div>
-                    <div class="plug-name">${p.name || p.alias || p.ip}</div>
-                    <div class="plug-info">${p.ip}${p.power != null ? ' · ' + p.power.toFixed(1) + 'W' : ''}</div>
+                    <div class="plug-name">${escHtml(p.name || p.ip)}</div>
+                    <div class="plug-info">${p.ip}${p.model ? ' · ' + escHtml(p.model) : ''}${p.power != null ? ' · ' + p.power.toFixed(1) + 'W' : ''}</div>
                 </div>
                 <label class="toggle">
                     <input type="checkbox" ${p.on ? 'checked' : ''} onchange="togglePlug('${p.ip}', this.checked)">
@@ -650,46 +702,46 @@ async function fetchDevices() {
     const el = document.getElementById('devices-content');
     el.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Scanning ARP table…</span></div>';
     try {
-        const devices = await api('/api/network/devices');
+        const { devices } = await api('/api/network/devices');
         if (!devices.length) { el.innerHTML = '<div class="loading" style="color:var(--muted)">No devices found</div>'; return; }
         el.innerHTML = `<table class="devices-table">
-            <thead><tr><th>#</th><th>IP Address</th><th>MAC Address</th><th>Interface</th></tr></thead>
-            <tbody>${devices.map((d, i) => `
+            <thead><tr><th></th><th>IP Address</th><th>Name</th><th>MAC Address</th><th>Status</th></tr></thead>
+            <tbody>${devices.map(d => `
                 <tr>
-                    <td style="color:var(--subtle)">${i + 1}</td>
+                    <td><span class="uptime-dot ${d.online ? 'up' : 'pending'}" style="display:inline-block"></span></td>
                     <td><span class="ip-mono">${d.ip}</span></td>
+                    <td>${d.hostname ? escHtml(d.hostname) : '<span style="color:var(--subtle)">—</span>'}</td>
                     <td><span class="mac-mono">${d.mac}</span></td>
-                    <td><span class="device-vendor">${d.iface || '—'}</span></td>
+                    <td><span class="device-vendor">${d.online ? 'Active' : 'Idle'}</span></td>
                 </tr>`).join('')}
             </tbody></table>`;
     } catch (e) { el.innerHTML = `<div class="loading" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i><span>${e.message}</span></div>`; }
 }
 
 /* ── Uptime monitor ──────────────────────────────────────────────────────────── */
-let uptimeHosts = [];
-
 async function fetchUptime() {
     const el = document.getElementById('uptime-content');
     try {
-        const d = await api('/api/network/uptime');
-        uptimeHosts = d;
-        renderUptime(d);
+        const { hosts } = await api('/api/network/uptime');
+        renderUptime(hosts);
     } catch (e) { el.innerHTML = `<div class="loading" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i><span>${e.message}</span></div>`; }
 }
 
 function renderUptime(hosts) {
     const el = document.getElementById('uptime-content');
     if (!hosts.length) { el.innerHTML = '<div class="loading" style="color:var(--muted)">No hosts added yet</div>'; return; }
-    el.innerHTML = `<div class="uptime-list">${hosts.map(h => `
-        <div class="uptime-row">
-            <div class="uptime-dot ${h.status || 'pending'}"></div>
+    el.innerHTML = `<div class="uptime-list">${hosts.map(h => {
+        const st = h.online ? 'up' : 'down';
+        return `<div class="uptime-row">
+            <div class="uptime-dot ${st}"></div>
             <div style="flex:1">
-                <div class="uptime-name">${h.name}</div>
-                <div class="uptime-host">${h.host}</div>
+                <div class="uptime-name">${escHtml(h.name)}</div>
+                <div class="uptime-host">${escHtml(h.host)}</div>
             </div>
-            <span class="uptime-status ${h.status || 'pending'}">${h.status === 'up' ? 'Online' : h.status === 'down' ? 'Offline' : 'Checking…'}</span>
-            <button class="uptime-rm" onclick="removeUptimeHost('${h.host}')" title="Remove"><i class="fas fa-xmark"></i></button>
-        </div>`).join('')}
+            <span class="uptime-status ${st}">${h.online ? 'Online' + (h.rtt != null ? ' · ' + h.rtt.toFixed(0) + ' ms' : '') : 'Offline'}</span>
+            <button class="uptime-rm" onclick="removeUptimeHost('${h.id}')" title="Remove"><i class="fas fa-xmark"></i></button>
+        </div>`;
+    }).join('')}
     </div>`;
 }
 
@@ -706,9 +758,9 @@ async function addUptimeHost(e) {
     } catch (e) { toast('Error: ' + e.message, 'error'); }
 }
 
-async function removeUptimeHost(host) {
+async function removeUptimeHost(id) {
     try {
-        await api('/api/network/uptime/hosts', { method: 'DELETE', body: JSON.stringify({ host }) });
+        await api('/api/network/uptime/hosts/' + encodeURIComponent(id), { method: 'DELETE' });
         fetchUptime();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
 }
@@ -720,20 +772,26 @@ async function fetchCalendar() {
     const el = document.getElementById('calendar-content');
     el.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i></div>';
     try {
-        const events = await api('/api/calendar');
-        if (!events.length) {
-            el.innerHTML = `<div class="cal-no-url">
-                <p>No upcoming events, or calendar not configured.</p>
-                <p>Add your calendar's iCal URL to .env as <code>ICAL_URL=…</code></p>
-                <p>Google Calendar: Settings → your calendar → "Secret address in iCal format"</p>
-            </div>`;
+        const d = await api('/api/calendar');
+        if (!d.available) {
+            el.innerHTML = d.reason === 'no_url'
+                ? `<div class="cal-no-url">
+                    <p>Add your calendar's iCal URL to .env as <code>ICAL_URL=…</code></p>
+                    <p>Google Calendar: Settings → your calendar → "Secret address in iCal format"</p>
+                   </div>`
+                : `<div class="cal-no-url"><p>Couldn't load the calendar${d.error ? ': ' + escHtml(d.error) : '.'}</p></div>`;
             return;
         }
-        el.innerHTML = events.map(ev => `
-            <div class="cal-event">
-                <div class="cal-event-title">${ev.summary || 'Untitled event'}</div>
-                <div class="cal-event-when">${ev.when}</div>
-            </div>`).join('');
+        if (!d.events.length) { el.innerHTML = '<div class="cal-no-url"><p>Nothing in the next two weeks.</p></div>'; return; }
+        el.innerHTML = d.events.map(ev => {
+            const dt = new Date(ev.start);
+            const day = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+            const when = ev.all_day ? `${day} · All day` : `${day} · ${dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+            return `<div class="cal-event">
+                <div class="cal-event-title">${escHtml(ev.summary || 'Untitled event')}</div>
+                <div class="cal-event-when">${when}${ev.location ? ' · ' + escHtml(ev.location) : ''}</div>
+            </div>`;
+        }).join('');
     } catch (e) { el.innerHTML = `<div class="loading" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i><span>${e.message}</span></div>`; }
 }
 
@@ -741,7 +799,7 @@ async function fetchCalendar() {
 async function fetchList(name) {
     const el = document.getElementById(name === 'todo' ? 'todo-list' : 'grocery-list');
     try {
-        const items = await api('/api/list/' + name);
+        const { items } = await api('/api/list/' + name);
         renderList(name, items);
     } catch {}
 }
@@ -757,7 +815,7 @@ function renderList(name, items) {
         </div>`).join('');
 }
 
-function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escHtml(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 async function addListItem(name, e) {
     e.preventDefault();
@@ -1461,3 +1519,7 @@ async function saveRoutine() {
         if (saveBtn) { saveBtn.textContent = 'Save Routine'; saveBtn.disabled = false; }
     }
 }
+
+/* ── Start: open the page in the URL (#media etc.) once everything is defined ── */
+const initPage = location.hash.replace('#', '');
+showPage(PAGE_TITLES[initPage] ? initPage : 'overview');

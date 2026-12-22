@@ -200,8 +200,9 @@ sudo journalctl -u homemadepi -f   # live logs
 | `SPOTIFY_CLIENT_SECRET` | No | From Spotify developer dashboard |
 | `SPOTIFY_REDIRECT_URI` | No | Must match what you set in Spotify — default: `http://localhost:5000/api/spotify/callback` |
 | `PIHOLE_HOST` | No | Pi-hole URL, e.g. `http://pi.hole` or `http://192.168.1.2` |
-| `PIHOLE_API_TOKEN` | No | Pi-hole API token: Pi-hole admin → Settings → API/Web interface |
+| `PIHOLE_API_TOKEN` | No | Pi-hole v6: an app password (Settings → Web interface / API). Pi-hole v5: the API token |
 | `KASA_HOSTS` | No | Comma-separated IPs for Kasa plugs (optional — auto-discovered on LAN) |
+| `KASA_USERNAME` / `KASA_PASSWORD` | No | TP-Link account login — only needed for newer Kasa/Tapo plugs |
 | `ICAL_URL` | No | iCal feed URL for the Planner page |
 | `LATITUDE` / `LONGITUDE` | No | Your location for weather. Defaults to New York (40.71, -74.01) |
 
@@ -345,6 +346,8 @@ Requires a Spotify Premium account.
    ```
 5. Restart the server, go to the **Media** page, click **Connect Spotify** (admin only)
 
+The Spotify connection is saved on the Pi (`data/spotify_token.json`), so once the admin connects, everyone signed in, guests included, can control playback.
+
 ---
 
 ## Pi-hole setup (network-wide ad blocker)
@@ -360,7 +363,7 @@ Follow the prompts. After install, the Pi-hole admin panel is at `http://YOUR-PI
 **Connect to HomeMade Pi:**
 ```
 PIHOLE_HOST=http://localhost        # if Pi-hole is on the same Pi
-PIHOLE_API_TOKEN=your-api-token    # Settings → API/Web interface in Pi-hole admin
+PIHOLE_API_TOKEN=your-app-password # v6: Settings → Web interface / API → app password (v5: API token)
 ```
 
 More info: [pi-hole.net](https://pi-hole.net) — [Install docs](https://docs.pi-hole.net/main/basic-install/)

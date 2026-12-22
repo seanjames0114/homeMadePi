@@ -1304,3 +1304,9 @@ input[type=text]:focus, input[type=number]:focus, input[type=time]:focus, select
 .quick-link { background:var(--bg-card-2); border:1px solid var(--sys-sep); color:var(--sys-label-2); }
 .quick-link:hover { background:var(--orange-soft); border-color:var(--orange); }
 
+
+/* ── Weather forecast strip ──────────────────────────────────────────────────── */
+.wx-forecast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--sys-separator, rgba(0,0,0,.08)); }
+.wx-day { text-align: center; font-size: 12px; color: var(--sys-label-2); }
+.wx-day-icon { font-size: 18px; margin: 2px 0; }
+.wx-note { color: var(--sys-label-3, var(--sys-label-2)); font-size: 11px; margin-top: 10px; }
