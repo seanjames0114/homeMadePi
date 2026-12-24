@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>HomeMade Pi</title>
+<meta name="claude:search" content="Marketing site for HomeMade Pi, an open smart home dashboard with a built-in AI assistant that runs on a Raspberry Pi. Visitors play with an illustrated house, trace requests through the architecture diagram, see real screenshots and copy the install commands. Raspberry red, blush and leaf green, with chunky rounded type. A product landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A smart home dashboard you can talk to, running on a Raspberry Pi in your own house.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Unbounded:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--red:#b9134a;--deep:#4a0720;--blush:#ffd7df;--leaf:#c9f06b;--bg:light-dark(#fff,#22040f);--ink:light-dark(#2d0514,#ffeaf0);--soft:light-dark(#6d3a4c,#e0a9ba);--line:light-dark(#efc3ce,#6b2440);--link:light-dark(#b9134a,#ff9db7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-size:18px;line-height:1.25}
+p{margin:0;max-width:62ch}img{max-width:100%;height:auto;display:block}a{color:inherit}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.red{background:var(--red);color:#fff}.blush{background:var(--blush);color:#2d0514}.deep{background:var(--deep);color:#ffeaf0}
+button,.btn{font:700 16px/1.2 Figtree,sans-serif;min-height:44px;padding:11px 20px;border-radius:99px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+.btn{background:var(--leaf);color:#2d0514}.ghost{background:none;border-color:currentColor;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}.bg :focus-visible,.blush :focus-visible{outline-color:var(--red)}
+header{padding-top:20px!important;padding-bottom:0!important}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-bottom:clamp(24px,4vw,52px)}
+nav b{font:700 18px Unbounded,sans-serif;margin-right:auto}nav a{padding:10px 0;font-weight:500;text-decoration:none}nav a:hover,footer a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,56px);align-items:end}
+.copy{display:grid;gap:22px;align-self:center;padding-bottom:36px}.copy>p{font-size:19px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#house{width:100%;display:block}.room{cursor:pointer;outline:none}.wall{fill:#67112f;transition:fill .35s}.glow{opacity:0;transition:opacity .35s}.obj{fill:#3b0518}.obj2{fill:#8d2347;transition:fill .35s}
+.on .wall{fill:#ffc978}.on .glow{opacity:1}.on .obj2{fill:#d8613f}.dim .wall{fill:#a83f62}.dim .glow{opacity:.35}
+.room:focus-visible .wall{stroke:var(--leaf);stroke-width:6}.room text{font:700 14px Figtree,sans-serif;fill:#ffd7df}.on text{fill:#5a1020}
+.screen{fill:#1d020c}.movie .screen{fill:#a9e6ff}
+.talk{background:var(--deep);color:#ffeaf0;padding:22px max(5vw,16px) 28px}
+.talk .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px clamp(20px,4vw,56px)}
+.talk button{background:none;border-color:#c0607f;color:#fff}.talk button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#2d0514}
+.talk small,.note{font-size:14px}.talk small{display:block;margin-top:12px;color:#eab4c3}
+#chat{display:grid;gap:10px;align-content:start;min-height:112px}.tools{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700;color:var(--leaf);font-size:15px}
+#chat p{font-size:18px}
+.head{display:grid;gap:16px;margin-bottom:clamp(26px,4vw,48px)}.head p{font-size:18px}
+.shot{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(20px,4vw,56px);align-items:center}
+.shot+.shot{margin-top:clamp(40px,6vw,80px);grid-template-columns:minmax(0,8fr) minmax(0,4fr)}.shot+.shot figure{order:-1}
+.shot div{display:grid;gap:14px}figure{margin:0;background:#17020a;padding:clamp(8px,1.2vw,16px);border-radius:clamp(14px,2vw,26px);box-shadow:0 18px 0 -6px var(--red)}figure img{border-radius:clamp(7px,1.2vw,14px);width:100%}
+.note{color:var(--soft)}.blush .note{color:#6d1c38}
+#map{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,5vw,72px);margin-top:26px}
+#map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#map path{fill:none;stroke:#df8aa2;stroke-width:3}#map path.hot{stroke:var(--red);stroke-width:7;stroke-linecap:round;stroke-dasharray:2 14;animation:go .7s linear infinite}@keyframes go{to{stroke-dashoffset:-16}}
+.zone{display:flex;flex-direction:column;gap:18px}.zone h3{font-size:16px;margin-bottom:14px}
+.node{position:relative;background:#fff;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.4;transition:background .25s,color .25s}.node b{display:block;font-size:17px}.node.hot{background:var(--red);color:#fff}
+.trace button{border-color:var(--red);background:none;color:#8f0d38}.trace button[aria-pressed=true]{background:var(--red);color:#fff}
+#steps{margin:32px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 28px}#steps li{border-top:3px solid var(--red);padding-top:10px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+ul.list{list-style:none;margin:18px 0 0;padding:0}ul.list li{padding:13px 0;border-top:1px solid var(--line)}.deep ul.list li{border-color:#8a2f50}ul.list b{display:block}
+.live h3::before,.bench h3::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:10px;background:#5f9e1b}.bench h3::before{background:none;border:3px solid var(--link)}
+pre{margin:0 0 14px;background:#2b0312;color:#ffeaf0;padding:20px;border-radius:16px;overflow-x:auto;font:15px/1.8 ui-monospace,Menlo,Consolas,monospace}code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.end{display:grid;gap:20px;justify-items:start}footer{padding:26px max(5vw,16px);background:var(--deep);color:#eab4c3;font-size:14px}footer .in{display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+@media(max-width:800px){.hero,.talk .in,.shot,.shot+.shot,.two{grid-template-columns:minmax(0,1fr)}.shot+.shot figure{order:0}.copy{padding-bottom:0}#map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px 36px}.zone{justify-content:start}}
+@media(max-width:480px){nav{gap:0 14px}nav b{font-size:15px}nav a{font-size:15px}nav a:not(.k){display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header class="band red"><div class="in">
+<nav><b>HomeMade Pi</b><a href="#product">Product</a><a class="k" href="#architecture">Architecture</a><a href="#status">Status</a><a class="k" href="#install">Install</a></nav>
+<div class="hero"><div class="copy">
+<h1>Your house, on speaking terms</h1>
+<p>HomeMade Pi is a smart home dashboard you can talk to. It runs on a Raspberry Pi in your own home and opens in any browser on your Wi-Fi.</p>
+<div class="row"><a class="btn" href="#install">Build one</a><a class="btn ghost" href="https://github.com/seanjames0114/homeMadePi/tree/claude/home-assistant-raspberry-pi-qfSP7">See the code</a></div></div>
+<svg id="house" viewBox="0 0 760 560" role="group" aria-label="A cutaway house. Press a room to switch its light.">
+<circle cx="655" cy="82" r="42" fill="#ffd7df"/><circle cx="638" cy="72" r="38" fill="#b9134a"/>
+<path d="M0 560V430Q90 370 190 425T420 400T620 420T760 385V560Z" fill="#8f0d38"/>
+<path d="M0 560V505Q200 470 400 500T760 480V560Z" fill="#4a0720"/>
+<path d="M545 95h48v110h-48z" fill="#7a0b30"/><path d="M539 86h60v18h-60z" fill="#4a0720"/>
+<path d="M80 236 380 40 680 236V528H80Z" fill="#ffd7df"/><path d="M620 197l60 39v292h-60z" fill="#efb0bf"/>
+<path d="M52 244 380 28 708 244" fill="none" stroke="#4a0720" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
+<g id="rooms"></g>
+<g><path d="M352 330h56v32h-56z" fill="#2f7d32"/><path d="M352 354h56v8h-56z" fill="#1d5a22"/><path d="M360 337h14v12h-14z" fill="#17020a"/><path d="M380 336h22v4h-22zM380 344h16v4h-16z" fill="#c9f06b"/><circle cx="400" cy="350" r="3" fill="#ff6f8f"/></g>
+<path d="M0 528H760V560H0Z" fill="#35041a"/><path d="M35 528q-6-70 14-104q24 36 16 104z" fill="#5f9e1b"/><path d="M50 528q6-54 2-104q22 40 13 104z" fill="#437513"/><path d="M700 528q-12-48 12-82q28 34 14 82z" fill="#5f9e1b"/>
+</svg></div></div></header>
+<section class="talk" aria-label="Try it"><div class="in"><div><div class="row" id="asks"></div><small>A scripted demo with a sample house. You can also press any room.</small></div><div id="chat" aria-live="polite"></div></div></section>
+
+<main>
+<section class="band bg" id="product"><div class="in">
+<div class="shot"><div><h2>Ask once. It handles the switches.</h2><p>Say “movie night please” and the assistant finds your devices, sets the scene, dims the lamp and turns off the kitchen. Each action shows up in the chat, so you can see what it did.</p><p>Open it in the morning and it reads your sensors for a short briefing. Everyone in the house can set their own name on their own device.</p></div><figure><img src="assistant.webp" width="1770" height="1140" alt="The assistant screen: a briefing on temperature and the front door, then three actions carried out for a movie night request"></figure></div>
+<div class="shot"><div><h2>Or just tap the thing.</h2><p>Lights, switches, climate, fans, locks, media players, scenes and sensors land on one screen, grouped and filterable. Brightness and temperature are right on the card.</p><p>It reads the devices you already have in Home Assistant, so there is nothing to pair again.</p></div><figure><img src="devices.webp" width="1770" height="1140" alt="The Smart Home screen with light, switch and thermostat cards"></figure></div>
+<p class="note" style="margin-top:44px">Real screenshots of the app, running against a sample house with scripted assistant replies.</p>
+</div></section>
+
+<section class="band blush" id="architecture"><div class="in">
+<div class="head"><h2>One small server in the middle</h2><p>Your screens only ever talk to the Pi. The Pi holds the keys, talks to your devices and calls outside services when a request needs them. Pick a request and follow it.</p></div>
+<div class="row trace" id="traces"></div><div id="map"><svg aria-hidden="true"></svg></div><ol id="steps" aria-live="polite"></ol>
+</div></section>
+
+<section class="band deep"><div class="in two">
+<div><h2>What stays home</h2><ul class="list"><li><b>The dashboard</b>Served from the Pi, to devices on your network.</li><li><b>Your keys</b>Kept in a <code>.env</code> file on the Pi. The browser never gets the Home Assistant token or the Claude key.</li><li><b>Tapped controls</b>A tap goes from the Pi to Home Assistant. No AI involved.</li><li><b>Accounts</b>There are none to create with us, because there is no HomeMade Pi cloud.</li></ul></div>
+<div><h2>What goes out</h2><ul class="list"><li><b>Chats, to Claude</b>Your message, your name, and the device states or readings the assistant looks up.</li><li><b>Coordinates, to Open-Meteo</b>A location, in return for the weather.</li><li><b>Fonts and icons</b>Your browser loads these from public CDNs.</li><li><b>Only if you connect them</b>Spotify, and the calendar link you provide.</li></ul></div>
+</div></section>
+
+<section class="band bg" id="status"><div class="in"><div class="head"><h2>Where the build is</h2><p>This is a young project. Here is what you can use now and what comes next.</p></div>
+<div class="two"><div class="live"><h3>Works today</h3><ul class="list"><li><b>Device control</b>Through Home Assistant, with live states.</li><li><b>AI assistant</b>Eight tools: find devices, switch them, lights, climate, humidifiers, scenes, sensors and weather.</li><li><b>Your own overview</b>Show or hide tiles, saved per browser.</li><li><b>Phone to wall tablet</b>A tab bar on small screens, a sidebar on big ones.</li></ul></div>
+<div class="bench"><h3>On the bench</h3><ul class="list"><li><b>Login</b>Written, but not merged into this version yet. Until it is, run HomeMade Pi only on a network you trust.</li><li><b>Floor plan and routines</b>Tap rooms on a map, and build automations by time, device or sunset.</li><li><b>Overview tiles</b>Weather, Pi health and Pi-hole ad blocking. Fixes are written and waiting to be merged.</li><li><b>Music, planner and network</b>Spotify, calendar, shared lists and uptime checks.</li></ul></div></div></div></section>
+
+<section class="band blush" id="install"><div class="in two"><div class="head" style="margin:0;align-content:start"><h2>Put it on your Pi</h2><p>You need a Raspberry Pi with Python 3 and a Home Assistant setup. For the assistant, add your own Claude API key; Anthropic bills you for what you use.</p><p>Add <code>HOME_ASSISTANT_URL</code>, <code>HA_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> to <code>.env</code> before the last step. Then open <code>http://your-pi-ip:5000</code> on any screen in the house.</p></div>
+<div><pre id="cmd">git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
+  https://github.com/seanjames0114/homeMadePi
+cd homeMadePi
+python3 -m venv .venv
+source .venv/bin/activate
+bash setup.sh
+nano .env
+python3 app.py</pre><button id="copy" class="btn">Copy commands</button></div></div></section>
+
+<section class="band red"><div class="in end"><h2>Rather have one ready for the wall?</h2><p style="font-size:19px">We’re finding out who would want a HomeMade Pi that arrives set up. If that’s you, open an issue on GitHub and say what’s in your house.</p><a class="btn" href="https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20one%20on%20my%20wall">Tell us you want one</a></div></section>
+</main>
+<footer><div class="in"><span>HomeMade Pi is an independent project, not affiliated with Raspberry Pi, Home Assistant or Anthropic.</span><a href="https://github.com/seanjames0114/homeMadePi">GitHub</a></div></footer>
+<script>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// House: x, y, w, h and furniture for each room
+const R=[
+['office','Office',270,130,220,100,'<path class="obj" d="M300 192h110v8H300zM308 200h7v30h-7zM396 200h7v30h-7z"/><path class="obj2" d="M330 160h48v28h-48z"/>',450],
+['bedroom','Bedroom',104,244,264,130,'<path class="obj" d="M124 306h12v68h-12zM124 346h170v18H124z"/><path class="obj2" d="M136 330h158q8 0 8 18H136z"/><path fill="#ffeaf0" d="M140 318h44v14h-44z"/>',330],
+['bathroom','Bathroom',392,244,264,130,'<path class="obj2" d="M450 330h150q-4 34-28 34h-94q-24 0-28-34z"/><path class="obj" d="M584 330v-40h-24v8h16v32zM476 364h10v10h-10zM564 364h10v10h-10z"/>',430],
+['living','Living room',104,388,264,136,'<path class="obj2" d="M124 458q0-14 14-14h92q14 0 14 14v18H124z"/><path class="obj" d="M114 470h140v38H114zM122 508h8v16h-8zM238 508h8v16h-8zM288 508h70v16h-70z"/><path class="screen" d="M284 456h78v46h-78z"/>',270],
+['kitchen','Kitchen',392,388,264,136,'<path class="obj" d="M412 476h160v48H412zM592 424h48v100h-48z"/><path class="obj2" d="M406 468h172v9H406zM430 438h50v30h-50zM597 430h38v34h-38z"/>',530]];
+$('#rooms').innerHTML=R.map(([id,n,x,y,w,h,f,l])=>`<g class="room" id="${id}" tabindex="0" role="button" aria-label="${n} light"><rect class="wall" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><path class="glow" fill="#fff0b8" d="M${l-12} ${y+30}L${l-56} ${y+h}H${l+56}L${l+12} ${y+30}Z" opacity=".5"/>${f}<path class="obj" d="M${l-1.5} ${y}h3v18h-3zM${l-16} ${y+32}q2-16 16-16t16 16z"/><text x="${x+10}" y="${y+22}">${n}</text></g>`).join('');
+const names=Object.fromEntries(R.map(r=>[r[0],r[1]]));
+const set=(id,s)=>{const e=$('#'+id);e.setAttribute('class','room '+s);e.setAttribute('aria-pressed',s!=='')};
+const say=(tools,text)=>{$('#chat').innerHTML=`<div class="tools">${tools.map(t=>`<span>${t}</span>`).join('')}</div><p>${text}</p>`};
+const A=[
+["I’m home",{living:'on',kitchen:'on',office:'',bedroom:'',bathroom:''},['Checking your devices','Turn on living room','Turn on kitchen'],'Welcome back! The living room and kitchen lights are on.'],
+['Movie night please',{living:'dim',kitchen:'',office:'',bedroom:'',bathroom:''},['Activating scene: movie time','Adjusting living room','Turn off kitchen'],'Done. The living room is dimmed, the kitchen is off, and the TV is all yours.'],
+['Good night',{living:'',kitchen:'',office:'',bedroom:'dim',bathroom:''},['Activating scene: good night','Adjusting bedroom'],'Everything is off except a low light in the bedroom. Sleep well.'],
+['Light it all up',{living:'on',kitchen:'on',office:'on',bedroom:'on',bathroom:'on'},['Checking your devices','Turn on 5 lights'],'All five rooms are on. It’s bright in here.']];
+$('#asks').innerHTML=A.map(a=>`<button>${a[0]}</button>`).join('');
+const press=(sel,i)=>$$(sel).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+const ask=i=>{press('#asks button',i);for(const k in A[i][1])set(k,A[i][1][k]);$('#house').classList.toggle('movie',i===1);say(A[i][2],A[i][3])};
+$$('#asks button').forEach((b,i)=>b.onclick=()=>ask(i));
+$$('.room').forEach(g=>{const t=()=>{const on=g.getAttribute('aria-pressed')!=='true';set(g.id,on?'on':'');press('#asks button',-1);say(['Tapped, no AI needed'],`${names[g.id]} light is ${on?'on':'off'}.`)};g.onclick=t;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
+ask(0);
+// Architecture
+const Z=[['Your screens',[['screen','Any browser','Phone, tablet or laptop. Plain HTML, CSS and JavaScript.']]],
+['Raspberry Pi',[['flask','HomeMade Pi','A Python and Flask server that serves the page and its API.'],['files','Local files','Settings in .env, lists in JSON.']]],
+['Your home',[['ha','Home Assistant','On the same Pi or another machine.'],['things','Devices','Lights, climate, locks, sensors.']]],
+['Internet',[['claude','Claude','Understands requests and picks tools.'],['meteo','Open-Meteo','Current weather.']]]];
+$('#map').insertAdjacentHTML('beforeend',Z.map(z=>`<div class="zone"><h3>${z[0]}</h3>${z[1].map(n=>`<div class="node" id="n-${n[0]}"><b>${n[1]}</b>${n[2]}</div>`).join('')}</div>`).join(''));
+const E=[['screen','flask'],['flask','files'],['flask','ha'],['ha','things'],['flask','claude'],['flask','meteo']];
+const T=[['“Movie night please”',['screen','flask','claude','ha','things'],['Your browser sends the message to the Pi.','The Pi passes it to Claude with a list of eight tools it may use.','Claude picks the tools. The Pi runs them against Home Assistant and returns the results.','That repeats until the job is done, up to ten rounds, then the reply appears in the chat.']],
+['Tap a light',['screen','flask','ha','things'],['Your browser tells the Pi which light to switch.','The Pi adds its token and calls Home Assistant.','Home Assistant switches the light, and the page refreshes its state.']],
+['Morning briefing',['screen','flask','claude','ha','things','meteo'],['Opening the assistant asks for a briefing.','Claude requests the weather and your sensor readings.','The Pi fetches both, from Open-Meteo and Home Assistant.','Claude turns them into a few short bullets.']]];
+let cur=0;
+const draw=()=>{const m=$('#map').getBoundingClientRect(),hot=T[cur][1],box=k=>{const r=$('#n-'+k).getBoundingClientRect();return{l:r.left-m.left,r:r.right-m.left,t:r.top-m.top,b:r.bottom-m.top,x:r.left-m.left+r.width/2,y:r.top-m.top+r.height/2}};
+$('#map svg').innerHTML=E.map(([a,b])=>{const p=box(a),q=box(b),h=hot.includes(a)&&hot.includes(b)?'hot':'';let d;
+if(q.l>=p.r){const far=q.l-p.r>p.r-p.l;const s=(q.l-p.r)/2;if(far){const g=$('#n-ha').getBoundingClientRect(),v=b==='claude'?g.top-m.top-12:$('#n-things').getBoundingClientRect().bottom-m.top+14;d=`M${p.r} ${p.y+(b==='claude'?-14:14)}C${p.r+30} ${v} ${p.r+20} ${v} ${p.r+70} ${v}H${q.l-60}C${q.l-20} ${v} ${q.l-30} ${q.y} ${q.l} ${q.y}`}else d=`M${p.r} ${p.y}C${p.r+s} ${p.y} ${q.l-s} ${q.y} ${q.l} ${q.y}`}
+else if(p.l<q.r&&q.l<p.r){const x=b==='meteo'?p.r-14:p.x;if(b==='meteo'||b==='claude'){const y=b==='claude'?q.y:q.y,e=p.r+12;d=`M${p.r} ${p.y}H${e}V${y}H${q.r}`}else d=`M${x} ${p.b}V${q.t}`}
+else d=`M${p.l} ${p.y}C${p.l-18} ${p.y} ${q.r+18} ${q.y} ${q.r} ${q.y}`;
+return`<path class="${h}" d="${d}"/>`}).join('')};
+const trace=i=>{cur=i;press('#traces button',i);$$('.node').forEach(n=>n.classList.toggle('hot',T[i][1].includes(n.id.slice(2))));$('#steps').innerHTML=T[i][2].map(s=>`<li>${s}</li>`).join('');draw()};
+$('#traces').innerHTML=T.map(t=>`<button>${t[0]}</button>`).join('');$$('#traces button').forEach((b,i)=>b.onclick=()=>trace(i));trace(0);
+const ro=new ResizeObserver(draw);ro.observe($('#map'));
+$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('#cmd').textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren($('#cmd'));b.textContent='Selected, now press copy'}setTimeout(()=>b.textContent='Copy commands',2000)};
+}</script></body></html>
