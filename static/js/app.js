@@ -69,6 +69,7 @@ async function loadStatStrip() {
 
 /* ── Sidebar navigation ──────────────────────────────────────────────────────── */
 const PAGE_TITLES ={ overview: 'Overview', media: 'Media', smarthome: 'Smart Home', network: 'Network', planner: 'Planner', ai: 'AI Assistant', floorplan: 'Floor Plan', routines: 'Routines' };
+if (IS_ADMIN) PAGE_TITLES.insights = 'Insights';
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -77,6 +78,7 @@ function showPage(id) {
     document.querySelectorAll(`[data-page="${id}"]`).forEach(el => el.classList.add('active'));
     document.getElementById('page-title').textContent = PAGE_TITLES[id] || id;
     location.hash = id;
+    Insights.page(id);
     if (id === 'media')     { fetchSpotify(); }
     if (id === 'smarthome') {
         if (HA_TOKEN_SET) fetchHADevices();
@@ -87,6 +89,7 @@ function showPage(id) {
     if (id === 'ai')        { initAIChat(); _updateChatNameLabel(); }
     if (id === 'floorplan') { fetchFloorPlan(); }
     if (id === 'routines')  { fetchRoutines(); }
+    if (id === 'insights')  { fetchInsights(); }
     if (id === 'overview')  { updateOverviewGreeting(); loadStatStrip(); }
 }
 

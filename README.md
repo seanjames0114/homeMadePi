@@ -393,6 +393,17 @@ ICAL_URL=https://calendar.google.com/calendar/ical/...
 
 ---
 
+## Insights (usage and error logs)
+
+Sign in as admin and open **Insights** in the sidebar. It shows page views, clicks, time per page, the health of every connected service, a grouped error log, and AI calls, tokens and estimated cost.
+
+- Data is stored only on this device, in `data/insights.db`, and deleted after 30 days. Set `INSIGHTS_RETENTION_DAYS` in `.env` to change that.
+- Chat messages and typed text are not recorded, and secrets from `.env` are hidden in error messages.
+- AI cost is an estimate based on `AI_PRICES` in `telemetry.py`. Update it if you change the chat model.
+- On a phone, open `/#insights` directly.
+
+---
+
 ## Code structure
 
 ```
@@ -431,6 +442,8 @@ homeMadePi/
 | `GET` | `/api/system` | Pi CPU / RAM / disk / temperature |
 | `GET` | `/api/pihole/stats` | Pi-hole query statistics |
 | `POST` | `/api/pihole/toggle` | Enable or disable Pi-hole blocking |
+| `POST` | `/api/telemetry` | Record page views, clicks and browser errors |
+| `GET` | `/api/insights?days=1` | Usage and error report (admin only; 1, 7 or 30 days) |
 | `POST` | `/api/chat` | AI chat — agentic tool-use loop |
 | `GET` | `/api/spotify/auth` | Start Spotify OAuth (admin only) |
 | `GET` | `/api/spotify/callback` | Spotify OAuth callback |

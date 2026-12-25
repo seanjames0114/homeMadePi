@@ -19,6 +19,8 @@ from flask import Flask, jsonify, redirect, render_template, request, session, u
 
 load_dotenv()
 
+import telemetry  # reads .env values, so it must come after load_dotenv()
+
 try:
     from kasa import Discover
     KASA_AVAILABLE = True
@@ -61,11 +63,12 @@ app.permanent_session_lifetime = timedelta(days=30)
 
 DATA_DIR = Path(__file__).parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
+telemetry.install(app, DATA_DIR / "insights.db")
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 _PUBLIC_ENDPOINTS = {"login", "static"}
-_GUEST_WRITE_PATHS = {"/api/spotify/control"}
-_ADMIN_ONLY_GET_PATHS = {"/api/spotify/auth", "/api/spotify/callback"}
+_GUEST_WRITE_PATHS = {"/api/spotify/control", "/api/telemetry"}
+_ADMIN_ONLY_GET_PATHS = {"/api/spotify/auth", "/api/spotify/callback", "/api/insights"}
 _login_failures: dict = {}
 _MAX_FAILURES, _LOCKOUT_SECS = 5, 300
 
@@ -122,8 +125,10 @@ def login():
                 session.clear()
                 session["role"] = role
                 session.permanent = True
+                telemetry.record("login", "success")
                 return redirect(url_for("index"))
             _record_failure(ip)
+            telemetry.record("login", "failed", ok=0)
             time.sleep(0.5)
             error = "Wrong password. Try again."
     return render_template("login.html", error=error, guest_enabled=bool(GUEST_PASSWORD))
@@ -138,7 +143,8 @@ def load_json(name: str) -> list:
     path = DATA_DIR / f"{name}.json"
     try:
         return json.loads(path.read_text()) if path.exists() else []
-    except Exception:
+    except Exception as e:
+        telemetry.error("Dashboard", f"Could not read {path.name}: {e}", e)
         return []
 
 def save_json(name: str, data):
@@ -214,6 +220,8 @@ def spotify_callback():
     code = request.args.get("code")
     expected_state = session.pop("spotify_oauth_state", None)
     if not code or not expected_state or request.args.get("state") != expected_state:
+        telemetry.error("Spotify", "Sign-in failed: " + (request.args.get("error")
+                        or "the reply did not match this browser session (open the dashboard at the redirect URI's address)"))
         return redirect("/?error=spotify_auth_failed#media")
     resp = requests.post("https://accounts.spotify.com/api/token",
         headers={"Authorization": f"Basic {_spotify_basic_auth()}", "Content-Type": "application/x-www-form-urlencoded"},
@@ -345,8 +353,8 @@ def pihole_status():
             return jsonify({"available": True, "status": d.get("status", "unknown"),
                 "ads_blocked": d.get("ads_blocked_today", 0), "ads_percentage": d.get("ads_percentage_today", 0),
                 "queries_today": d.get("dns_queries_today", 0), "domains_blocked": d.get("domains_being_blocked", 0)})
-    except Exception:
-        pass
+    except Exception as e:
+        telemetry.error("Pi-hole", f"Could not read status: {e}", e)
     return jsonify({"available": False, "reason": "unreachable"})
 
 @app.route("/api/pihole/toggle", methods=["POST"])
@@ -403,8 +411,8 @@ def network_devices():
                 except Exception:
                     pass
                 devices.append({"ip": ip, "mac": mac, "hostname": hostname, "online": online, "state": state})
-    except Exception:
-        pass
+    except Exception as e:
+        telemetry.error("Network", f"Could not list network devices: {e}", e)
     try:
         devices.sort(key=lambda d: [int(x) for x in d["ip"].split(".")])
     except Exception:
@@ -427,7 +435,8 @@ def network_uptime():
                 m = re.search(r"time=([\d.]+)", r.stdout)
                 rtt = float(m.group(1)) if m else None
             results.append({"id": h.get("id"), "name": h.get("name", host), "host": host, "online": online, "rtt": rtt})
-        except Exception:
+        except Exception as e:
+            telemetry.error("Network", f"Uptime check for {h.get('name', host)} failed: {e}", e)
             results.append({"id": h.get("id"), "name": h.get("name", host), "host": host, "online": False, "rtt": None})
     return jsonify({"hosts": results})
 
@@ -598,8 +607,8 @@ async def _kasa_devices():
         try:
             await dev.update()
             devs.append(_kasa_info(dev)); seen.add(ip)
-        except Exception:
-            pass
+        except Exception as e:
+            telemetry.error("Kasa", f"Plug at {ip} did not respond properly: {e}", e)
         finally:
             await _kasa_close(dev)
     for ip in KASA_HOSTS:
@@ -611,8 +620,8 @@ async def _kasa_devices():
             if dev:
                 await dev.update()
                 devs.append(_kasa_info(dev))
-        except Exception:
-            pass
+        except Exception as e:
+            telemetry.error("Kasa", f"Plug at {ip} did not respond properly: {e}", e)
         finally:
             if dev:
                 await _kasa_close(dev)
@@ -634,7 +643,8 @@ def get_plugs():
     if not KASA_AVAILABLE:
         return jsonify({"available": False, "error": "Run: pip install python-kasa"})
     try:
-        devices = asyncio.run(_kasa_devices())
+        with telemetry.track("Kasa", "Find plugs"):
+            devices = asyncio.run(_kasa_devices())
         return jsonify({"available": True, "devices": devices})
     except Exception as e:
         return jsonify({"available": False, "error": str(e)})
@@ -645,7 +655,8 @@ def toggle_plug(ip):
         return jsonify({"error": "python-kasa not installed"}), 500
     p = request.get_json() or {}
     try:
-        asyncio.run(_kasa_toggle(ip, bool(p.get("on", True))))
+        with telemetry.track("Kasa", "Switch plug"):
+            asyncio.run(_kasa_toggle(ip, bool(p.get("on", True))))
         return jsonify({"success": True})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -685,6 +696,7 @@ def calendar_events():
         events.sort(key=lambda e: e["start"])
         return jsonify({"available": True, "events": events[:30]})
     except Exception as e:
+        telemetry.error("Calendar", f"Could not read the calendar: {e}", e)
         return jsonify({"available": False, "error": str(e)})
 
 # ── Lists ─────────────────────────────────────────────────────────────────────
@@ -962,19 +974,8 @@ def _chat_execute_tool(name: str, inp: dict) -> dict:
 
         return {"error": f"Unknown tool: {name}"}
     except Exception as exc:
+        telemetry.error("AI tools", f"{name} failed: {exc}", exc)
         return {"error": str(exc)}
-
-
-def _blocks_to_dicts(blocks) -> list:
-    out = []
-    for b in blocks:
-        if b.type == "text":
-            out.append({"type": "text", "text": b.text})
-        elif b.type == "tool_use":
-            out.append({"type": "tool_use", "id": b.id, "name": b.name, "input": b.input})
-        elif b.type == "thinking":
-            out.append({"type": "thinking", "thinking": b.thinking})
-    return out
 
 
 @app.route("/api/chat", methods=["POST"])
@@ -1009,27 +1010,42 @@ def chat():
     tool_calls_made = []
 
     for _ in range(10):
-        response = client.messages.create(
-            model="claude-haiku-5-5",
-            max_tokens=4096,
-            output_config={"effort": "low"},
-            system=system,
-            tools=_CHAT_TOOLS,
-            messages=api_msgs,
-        )
+        try:
+            response = telemetry.ai_call(
+                client.messages.create,
+                model="claude-haiku-5-5",
+                max_tokens=4096,
+                output_config={"effort": "low"},
+                system=system,
+                tools=_CHAT_TOOLS,
+                messages=api_msgs,
+            )
+        except _anthropic.AuthenticationError:
+            return jsonify({"error": "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env and restart."}), 502
+        except _anthropic.RateLimitError:
+            return jsonify({"error": "The AI is rate limited right now. Try again in a minute."}), 503
+        except _anthropic.APIStatusError as e:
+            app.logger.error("Anthropic API error %s: %s", e.status_code, e.message)
+            if "credit balance" in str(e.message).lower():
+                return jsonify({"error": "Your Anthropic API account is out of credits. Add some under Billing at platform.claude.com."}), 502
+            return jsonify({"error": f"AI request failed ({e.status_code}): {e.message}"}), 502
+        except _anthropic.APIConnectionError:
+            return jsonify({"error": "Couldn't reach Anthropic. Check the internet connection."}), 502
 
         if response.stop_reason == "tool_use":
             tool_results = []
             for block in response.content:
                 if block.type == "tool_use":
                     result = _chat_execute_tool(block.name, block.input)
+                    telemetry.record("tool", block.name, service="AI tools", ok=int("error" not in result))
                     tool_calls_made.append({"name": block.name, "input": block.input, "result": result})
                     tool_results.append({
                         "type": "tool_result",
                         "tool_use_id": block.id,
                         "content": json.dumps(result),
                     })
-            api_msgs.append({"role": "assistant", "content": _blocks_to_dicts(response.content)})
+            # Send the reply back untouched: thinking blocks are rejected without their signature.
+            api_msgs.append({"role": "assistant", "content": response.content})
             api_msgs.append({"role": "user",      "content": tool_results})
         else:
             text = "".join(b.text for b in response.content if b.type == "text")
@@ -1042,7 +1058,7 @@ def chat():
 def ha_automations():
     if not HA_TOKEN:
         return jsonify({"error": "HA_TOKEN not set"}), 503
-    r = requests.get(f"{HA_URL}/api/states", headers=HA_HEADERS)
+    r = requests.get(f"{HOME_ASSISTANT_URL}/api/states", headers=_ha_headers(), timeout=8)
     if not r.ok:
         return jsonify({"error": "HA error"}), 502
     autos = [s for s in r.json() if s["entity_id"].startswith("automation.")]
@@ -1059,8 +1075,8 @@ def ha_automation_toggle():
     if not HA_TOKEN:
         return jsonify({"error": "HA_TOKEN not set"}), 503
     entity_id = request.json.get("entity_id")
-    r = requests.post(f"{HA_URL}/api/services/automation/toggle",
-                      headers=HA_HEADERS, json={"entity_id": entity_id})
+    r = requests.post(f"{HOME_ASSISTANT_URL}/api/services/automation/toggle",
+                      headers=_ha_headers(), timeout=8, json={"entity_id": entity_id})
     return jsonify({"ok": r.status_code < 300})
 
 
@@ -1069,8 +1085,8 @@ def ha_automation_delete():
     if not HA_TOKEN:
         return jsonify({"error": "HA_TOKEN not set"}), 503
     automation_id = request.json.get("automation_id")
-    r = requests.delete(f"{HA_URL}/api/config/automation/config/{automation_id}",
-                        headers=HA_HEADERS)
+    r = requests.delete(f"{HOME_ASSISTANT_URL}/api/config/automation/config/{automation_id}",
+                        headers=_ha_headers(), timeout=8)
     return jsonify({"ok": r.status_code < 300})
 
 
@@ -1085,8 +1101,8 @@ def ha_automation_create():
         "trigger": body.get("trigger", []),
         "action": body.get("action", []),
     }
-    r = requests.post(f"{HA_URL}/api/config/automation/config/{uid}",
-                      headers=HA_HEADERS, json=automation)
+    r = requests.post(f"{HOME_ASSISTANT_URL}/api/config/automation/config/{uid}",
+                      headers=_ha_headers(), timeout=8, json=automation)
     return jsonify({"ok": r.status_code < 300, "id": uid})
 
 

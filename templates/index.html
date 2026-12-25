@@ -56,6 +56,12 @@
             <div class="nav-icon"><i class="fas fa-bolt"></i></div>
             <span class="nav-label">Routines</span>
         </a>
+        {% if role == "admin" %}
+        <a class="nav-link" data-page="insights">
+            <div class="nav-icon"><i class="fas fa-chart-column"></i></div>
+            <span class="nav-label">Insights</span>
+        </a>
+        {% endif %}
     </nav>
 
     <div class="sidebar-footer-status">
@@ -547,7 +553,7 @@
                 </div>
                 <div class="ha-step">
                     <div class="ha-step-num">2</div>
-                    <div>Add to <code>.env</code>: <code>HA_URL=http://homeassistant.local:8123</code></div>
+                    <div>Add to <code>.env</code>: <code>HOME_ASSISTANT_URL=http://homeassistant.local:8123</code></div>
                 </div>
                 <div class="ha-step">
                     <div class="ha-step-num">3</div>
@@ -580,7 +586,7 @@
                 </div>
                 <div class="ha-step">
                     <div class="ha-step-num">2</div>
-                    <div>Add to <code>.env</code>: <code>HA_URL=http://homeassistant.local:8123</code></div>
+                    <div>Add to <code>.env</code>: <code>HOME_ASSISTANT_URL=http://homeassistant.local:8123</code></div>
                 </div>
                 <div class="ha-step">
                     <div class="ha-step-num">3</div>
@@ -590,6 +596,21 @@
         </div>
         {% endif %}
     </section>
+
+    {% if role == "admin" %}
+    <!-- ══ PAGE: Insights (admin only) ═════════════════════════════════════ -->
+    <section class="page" id="page-insights">
+        <div class="sh-toolbar">
+            <div class="domain-chips" id="ins-range">
+                <button class="domain-chip active" data-days="1" onclick="fetchInsights(1)">24 hours</button>
+                <button class="domain-chip" data-days="7" onclick="fetchInsights(7)">7 days</button>
+                <button class="domain-chip" data-days="30" onclick="fetchInsights(30)">30 days</button>
+            </div>
+            <button class="hdr-btn" onclick="fetchInsights()" title="Refresh insights"><i class="fas fa-rotate"></i></button>
+        </div>
+        <div id="insights-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Loading…</span></div></div>
+    </section>
+    {% endif %}
 
 </div><!-- /main -->
 
@@ -656,7 +677,9 @@
     const HA_TOKEN_SET      = {{ ha_token_set | tojson }};
     const AI_CONFIGURED     = {{ ai_configured | tojson }};
     const DASHBOARD_USER    = {{ dashboard_user | tojson }};
+    const IS_ADMIN          = {{ (role == "admin") | tojson }};
 </script>
+<script src="/static/js/insights.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>
