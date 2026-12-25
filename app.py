@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import subprocess
+import threading
 import time
 import urllib.parse
 import uuid
@@ -978,6 +979,71 @@ def _chat_execute_tool(name: str, inp: dict) -> dict:
         return {"error": str(exc)}
 
 
+# ── Chat memory ───────────────────────────────────────────────────────────────
+# The API is stateless, so the whole conversation is sent on every call. It is kept
+# here, in memory only, with tool calls and results so follow-up questions work.
+CHAT_MODEL       = "claude-haiku-5-5"
+CHAT_MAX_TURNS   = 10          # once a chat is longer than this...
+CHAT_KEEP_TURNS  = 6           # ...only this many recent questions are kept
+CHAT_IDLE_SECS   = 12 * 3600
+CHAT_MAX_CHATS   = 50
+CHAT_MAX_CHARS   = 4000
+_chats: dict = {}
+_chats_lock = threading.Lock()
+
+def _chat_system(user_name: str) -> str:
+    ha_status = "connected" if HA_TOKEN else "not configured (set HA_TOKEN in .env)"
+    return (
+        f"You are a friendly home assistant AI built into a Raspberry Pi smart-home dashboard. "
+        f"The person you are talking to is named {user_name}. "
+        "You can control every smart home device via Home Assistant tools. "
+        "When asked to control devices, always use the tools — call get_devices first if you do not know the entity IDs. "
+        "Tool results from earlier messages may be out of date, so check again before stating what is happening now. "
+        "Be concise and warm. Confirm what you did after acting. "
+        f"Home Assistant is currently {ha_status}."
+    )
+
+def _get_chat(chat_id: str, user_name: str) -> dict:
+    now = time.time()
+    with _chats_lock:
+        for old in [k for k, v in _chats.items() if now - v["used"] > CHAT_IDLE_SECS]:
+            del _chats[old]
+        if chat_id not in _chats:
+            while len(_chats) >= CHAT_MAX_CHATS:
+                del _chats[min(_chats, key=lambda k: _chats[k]["used"])]
+            # The system prompt is fixed for the whole chat: changing it would invalidate
+            # both the prompt cache and the signatures on Claude's thinking blocks.
+            _chats[chat_id] = {"system": _chat_system(user_name), "messages": [], "lock": threading.Lock()}
+        _chats[chat_id]["used"] = now
+        return _chats[chat_id]
+
+def _turn_starts(messages: list) -> list:
+    """Indexes of the questions people typed (tool results are also "user" messages, but lists)."""
+    return [i for i, m in enumerate(messages) if m["role"] == "user" and isinstance(m["content"], str)]
+
+def _trim_chat(messages: list) -> list:
+    """Drop the oldest questions, always whole, so a tool call never loses its result.
+
+    Several go at once so the prompt cache isn't reset on every message. Thinking blocks are
+    signed against everything before them, so the ones that remain are removed as well.
+    """
+    starts = _turn_starts(messages)
+    if len(starts) <= CHAT_MAX_TURNS:
+        return messages
+    kept = []
+    for m in messages[starts[-CHAT_KEEP_TURNS]:]:
+        if m["role"] == "assistant" and not isinstance(m["content"], str):
+            content = [b for b in m["content"] if b.type not in ("thinking", "redacted_thinking")]
+            m = {"role": "assistant", "content": content or "(no reply)"}
+        kept.append(m)
+    return kept
+
+@app.route("/api/chat/<chat_id>", methods=["DELETE"])
+def clear_chat(chat_id):
+    with _chats_lock:
+        _chats.pop(chat_id, None)
+    return jsonify({"success": True})
+
 @app.route("/api/chat", methods=["POST"])
 def chat():
     if not ANTHROPIC_AVAILABLE:
@@ -986,72 +1052,85 @@ def chat():
         return jsonify({"error": "ANTHROPIC_API_KEY not set in .env"}), 503
 
     body = request.get_json() or {}
-    history = body.get("messages", [])
-    if not history:
-        return jsonify({"error": "No messages"}), 400
+    message = str(body.get("message") or "").strip()
+    chat_id = str(body.get("chat_id") or "")[:64]
+    if not message or not chat_id:
+        return jsonify({"error": "No message. Refresh the page if you just updated the dashboard."}), 400
+    if len(message) > CHAT_MAX_CHARS:
+        return jsonify({"error": f"That message is too long (limit {CHAT_MAX_CHARS:,} characters)."}), 400
 
-    # Build clean API messages from client history (text only)
-    api_msgs = [{"role": m["role"], "content": m["content"]} for m in history]
-
-    ha_status = "connected" if HA_TOKEN else "not configured (set HA_TOKEN in .env)"
-    # Per-user name sent from browser localStorage; fall back to server default
     user_name = (body.get("user_name") or DASHBOARD_USER or "there").strip()
-    system = (
-        f"You are a friendly home assistant AI built into a Raspberry Pi smart-home dashboard. "
-        f"The person you are talking to is named {user_name}. "
-        "You can control every smart home device via Home Assistant tools. "
-        "When asked to control devices, always use the tools — call get_devices first if you do not know the entity IDs. "
-        "For the daily briefing, use get_weather and get_devices (sensors first) to gather real data before responding. "
-        "Be concise and warm. Confirm what you did after acting. "
-        f"Home Assistant is currently {ha_status}."
-    )
+    conversation = _get_chat(chat_id, user_name)
+    with conversation["lock"]:
+        return _run_chat(conversation, message)
 
+def _run_chat(conversation: dict, message: str):
+    # Work on a copy and save it only when the reply is complete, so a failed
+    # request can't leave the conversation in a state the API would reject.
+    messages = _trim_chat(conversation["messages"] + [{"role": "user", "content": message}])
     client = _anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
     tool_calls_made = []
+    usage = {"calls": 0, "tokens": 0, "cost": 0}
+
+    def answer(save=False, status=200, **result):
+        if save:
+            conversation["messages"] = messages
+        return jsonify({**result, "tool_calls": tool_calls_made, "usage": usage,
+                        "remembered": len(_turn_starts(conversation["messages"]))}), status
 
     for _ in range(10):
         try:
             response = telemetry.ai_call(
                 client.messages.create,
-                model="claude-haiku-5-5",
+                model=CHAT_MODEL,
                 max_tokens=4096,
                 output_config={"effort": "low"},
-                system=system,
+                cache_control={"type": "ephemeral"},  # repeated context is billed at a tenth of the price
+                system=conversation["system"],
                 tools=_CHAT_TOOLS,
-                messages=api_msgs,
+                messages=messages,
             )
         except _anthropic.AuthenticationError:
-            return jsonify({"error": "Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env and restart."}), 502
+            return answer(status=502, error="Anthropic rejected the API key. Check ANTHROPIC_API_KEY in .env and restart.")
         except _anthropic.RateLimitError:
-            return jsonify({"error": "The AI is rate limited right now. Try again in a minute."}), 503
+            return answer(status=503, error="The AI is rate limited right now. Try again in a minute.")
         except _anthropic.APIStatusError as e:
             app.logger.error("Anthropic API error %s: %s", e.status_code, e.message)
             if "credit balance" in str(e.message).lower():
-                return jsonify({"error": "Your Anthropic API account is out of credits. Add some under Billing at platform.claude.com."}), 502
-            return jsonify({"error": f"AI request failed ({e.status_code}): {e.message}"}), 502
+                return answer(status=502, error="Your Anthropic API account is out of credits. Add some under Billing at platform.claude.com.")
+            return answer(status=502, error=f"AI request failed ({e.status_code}): {e.message}")
         except _anthropic.APIConnectionError:
-            return jsonify({"error": "Couldn't reach Anthropic. Check the internet connection."}), 502
+            return answer(status=502, error="Couldn't reach Anthropic. Check the internet connection.")
 
-        if response.stop_reason == "tool_use":
-            tool_results = []
-            for block in response.content:
-                if block.type == "tool_use":
-                    result = _chat_execute_tool(block.name, block.input)
-                    telemetry.record("tool", block.name, service="AI tools", ok=int("error" not in result))
-                    tool_calls_made.append({"name": block.name, "input": block.input, "result": result})
-                    tool_results.append({
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": json.dumps(result),
-                    })
-            # Send the reply back untouched: thinking blocks are rejected without their signature.
-            api_msgs.append({"role": "assistant", "content": response.content})
-            api_msgs.append({"role": "user",      "content": tool_results})
-        else:
-            text = "".join(b.text for b in response.content if b.type == "text")
-            return jsonify({"reply": text, "tool_calls": tool_calls_made})
+        spent = telemetry.ai_usage(CHAT_MODEL, response.usage)
+        usage["calls"] += 1
+        usage["tokens"] += spent["tokens_in"] + spent["tokens_out"]
+        usage["cost"] += spent["cost"] or 0
 
-    return jsonify({"reply": "I hit a loop limit — please try again.", "tool_calls": tool_calls_made})
+        # Keep the reply untouched: thinking blocks are rejected without their signature.
+        messages.append({"role": "assistant", "content": response.content})
+        if response.stop_reason != "tool_use":
+            text = "".join(b.text for b in response.content if b.type == "text").strip()
+            if response.stop_reason == "end_turn" and text:
+                return answer(save=True, reply=text)
+            if response.stop_reason == "max_tokens":
+                return answer(error=(text + "\n\n" if text else "") + "(The reply was too long and got cut off.)")
+            return answer(error=text or "Claude didn't give an answer to that. Try rephrasing it.")
+
+        tool_results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                result = _chat_execute_tool(block.name, block.input)
+                telemetry.record("tool", block.name, service="AI tools", ok=int("error" not in result))
+                tool_calls_made.append({"name": block.name, "input": block.input, "result": result})
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(result),
+                })
+        messages.append({"role": "user", "content": tool_results})
+
+    return answer(error="That needed too many steps, so I stopped. Try asking for less at once.")
 
 
 @app.route("/api/ha/automations")

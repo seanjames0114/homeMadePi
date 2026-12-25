@@ -324,8 +324,14 @@ Typical cost: ~$0.001 per conversation (essentially free for home use).
 - Adjust brightness, temperature, humidity
 - Activate scenes ("run the movie night scene")
 - Read sensor data ("what's the temperature in the bedroom?")
-- Give a personalized daily briefing on page load (weather + device states)
+- Show a daily briefing on page load (weather + device states), built without AI so it uses no tokens
 - Answer any question about your home
+
+**Memory and cost**
+- Claude remembers the current chat, including what its tools returned. After 10 questions, only the latest 6 are kept, and a line in the chat shows where its memory starts.
+- Each reply shows its tokens and estimated cost, with a running total for the chat. Repeated context is cached, so it is billed at about a tenth of the price.
+- Chats are held in the server's memory only. **Clear chat**, refreshing the page, 12 idle hours or restarting the app all start fresh.
+- Change the limits at "Chat memory" in `app.py`.
 
 The AI runs an agentic loop — it calls tools one at a time, sees the results, then keeps going until your request is fully handled.
 
@@ -443,6 +449,7 @@ homeMadePi/
 | `GET` | `/api/pihole/stats` | Pi-hole query statistics |
 | `POST` | `/api/pihole/toggle` | Enable or disable Pi-hole blocking |
 | `POST` | `/api/telemetry` | Record page views, clicks and browser errors |
+| `DELETE` | `/api/chat/<id>` | Forget a chat |
 | `GET` | `/api/insights?days=1` | Usage and error report (admin only; 1, 7 or 30 days) |
 | `POST` | `/api/chat` | AI chat — agentic tool-use loop |
 | `GET` | `/api/spotify/auth` | Start Spotify OAuth (admin only) |

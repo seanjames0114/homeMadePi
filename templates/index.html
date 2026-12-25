@@ -189,6 +189,7 @@
                     <div class="tile-icon-wrap" style="background:var(--grad-amber)"><i class="fas fa-sparkles"></i></div>
                     <span class="tile-title">Quick Chat</span>
                     <span class="tile-hint">Ask your home anything</span>
+                    <button class="hdr-btn" onclick="clearMiniChat()" title="Clear chat"><i class="fas fa-trash-can"></i></button>
                     <button class="hdr-btn" onclick="showPage('ai')" title="Open full chat"><i class="fas fa-arrow-up-right-from-square"></i></button>
                 </div>
                 <div class="mini-chat-messages" id="mini-chat-messages">
@@ -198,6 +199,7 @@
                     <input type="text" id="mini-chat-input" class="mini-chat-input" placeholder="Ask your home assistant…" autocomplete="off">
                     <button id="mini-chat-send" onclick="sendMiniChat()"><i class="fas fa-arrow-up"></i></button>
                 </div>
+                <div class="chat-status" id="mini-chat-status" aria-live="polite"></div>
             </div>
 
             <!-- Quick Links (full-row) -->
@@ -495,8 +497,10 @@
                 <input type="text" id="chat-input" placeholder="Ask me to control your home…" autocomplete="off">
                 <button id="chat-send" onclick="sendChat()"><i class="fas fa-arrow-up"></i></button>
             </div>
+            <div class="chat-status" id="chat-status" aria-live="polite"></div>
             <div class="chat-footer">
                 <button class="chat-change-name" id="chat-change-name" onclick="showChangeName()"></button>
+                <button class="chat-change-name" onclick="clearChat()"><i class="fas fa-trash-can"></i> Clear chat</button>
             </div>
         </div>
         {% else %}

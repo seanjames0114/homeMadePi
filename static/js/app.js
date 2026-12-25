@@ -929,41 +929,19 @@ function _toggleTile(id, on) {
 document.addEventListener('DOMContentLoaded', applyTileVisibility);
 
 /* ── Overview Mini Chat ──────────────────────────────────────────────────────── */
-let _miniChatHistory = [];
-
 async function sendMiniChat() {
     const input = document.getElementById('mini-chat-input');
-    const send  = document.getElementById('mini-chat-send');
     const text  = input?.value.trim();
-    if (!text) return;
+    if (!text || _miniChat.busy) return;
     input.value = '';
-    if (send) send.disabled = true;
-
-    // Remove hint text on first message
     document.querySelector('.mini-chat-hint')?.remove();
+    _runChat(_miniChat, text);
+}
 
-    _appendMiniBubble('user', text);
-    _miniChatHistory.push({ role: 'user', content: text });
-
-    const typing = _appendMiniTyping();
-    try {
-        const r = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages: _miniChatHistory, user_name: _getChatUserName() }),
-        });
-        const d = await r.json();
-        typing.remove();
-        if (d.tool_calls?.length) d.tool_calls.forEach(_appendMiniToolChip);
-        const reply = d.reply || d.error || 'No response';
-        _appendMiniBubble('assistant', reply);
-        if (d.reply) _miniChatHistory.push({ role: 'assistant', content: d.reply });
-    } catch (e) {
-        typing.remove();
-        _appendMiniBubble('assistant', 'Error: ' + e.message);
-    }
-    if (send) send.disabled = false;
-    _scrollMiniChat();
+function clearMiniChat() {
+    _resetChat(_miniChat);
+    const msgs = document.getElementById('mini-chat-messages');
+    if (msgs) msgs.innerHTML = '<div class="mini-chat-hint">Ask anything — control lights, check the weather, set your humidifier…</div>';
 }
 
 function _appendMiniBubble(role, text) {
@@ -1013,7 +991,84 @@ document.addEventListener('keydown', e => {
 });
 
 /* ── AI Chat ─────────────────────────────────────────────────────────────────── */
-let _chatHistory   = [];   // [{role, content}] — text only
+// The server keeps each conversation (see "Chat memory" in app.py). The browser only holds
+// its id, and shows what Claude still remembers and what the chat has cost.
+const _newChatId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const _makeChat  = (prefix, append, typing, chip, scroll) => ({ prefix, append, typing, chip, scroll, id: _newChatId(), cost: 0, asked: [], busy: false });
+const _mainChat  = _makeChat('chat', _appendBubble, _appendTyping, _appendToolChip, _scrollChat);
+const _miniChat  = _makeChat('mini-chat', _appendMiniBubble, _appendMiniTyping, _appendMiniToolChip, _scrollMiniChat);
+
+const _chatCost = c => c >= 0.01 ? '$' + c.toFixed(2) : '$' + c.toFixed(4);
+
+async function _runChat(chat, text) {
+    const id = chat.id, box = document.getElementById(chat.prefix + '-messages');
+    const send = document.getElementById(chat.prefix + '-send');
+    chat.busy = true;
+    if (send) send.disabled = true;
+
+    chat.append('user', text);
+    const question = box.lastElementChild;
+    const typing = chat.typing();
+    let d;
+    try {
+        const r = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, chat_id: id, user_name: _getChatUserName() }),
+        });
+        d = await r.json();
+        if (d.error === 'login_required') { location.href = '/login'; return; }
+    } catch (e) {
+        d = { error: 'Could not reach the dashboard: ' + e.message };
+    }
+    if (id !== chat.id) return;   // cleared while waiting
+    typing.remove();
+
+    // Shown even when the reply failed, because these actions did happen.
+    (d.tool_calls || []).forEach(tc => chat.chip(tc));
+    chat.append('assistant', d.reply || d.error || 'No response');
+
+    if (d.usage?.calls) {
+        chat.cost += d.usage.cost;
+        _chatNote(box, `${d.usage.tokens.toLocaleString()} tokens · about ${_chatCost(d.usage.cost)}${d.reply ? '' : ' · not remembered'}`);
+    }
+    if (d.reply) chat.asked.push(question);
+    if (d.remembered != null) _showChatMemory(chat, box, d.remembered);
+
+    chat.busy = false;
+    if (send) send.disabled = false;
+    chat.scroll();
+}
+
+function _chatNote(box, text) {
+    const div = document.createElement('div');
+    div.className = 'chat-note';
+    div.textContent = text;
+    box.appendChild(div);
+}
+
+function _showChatMemory(chat, box, remembered) {
+    // Draw a line above the oldest question Claude can still see.
+    box.querySelector('.chat-forgotten')?.remove();
+    if (chat.asked.length > remembered) {
+        const line = document.createElement('div');
+        line.className = 'chat-forgotten';
+        line.textContent = remembered ? 'Claude no longer remembers anything above this line' : 'Claude no longer remembers this chat';
+        const oldest = remembered && chat.asked[chat.asked.length - remembered];
+        oldest ? oldest.before(line) : box.appendChild(line);
+    }
+    const status = document.getElementById(chat.prefix + '-status');
+    if (status) status.textContent = `Claude remembers ${remembered ? `your last ${remembered === 1 ? 'question' : remembered + ' questions'}` : 'nothing yet'} · This chat: about ${_chatCost(chat.cost)}`;
+}
+
+function _resetChat(chat) {
+    if (chat.asked.length || chat.busy) fetch('/api/chat/' + chat.id, { method: 'DELETE' }).catch(() => {});
+    Object.assign(chat, { id: _newChatId(), cost: 0, asked: [], busy: false });
+    const send = document.getElementById(chat.prefix + '-send'), status = document.getElementById(chat.prefix + '-status');
+    if (send) send.disabled = false;
+    if (status) status.textContent = '';
+}
+
 let _chatInitiated = false;
 
 function _getChatUserName() {
@@ -1049,67 +1104,59 @@ function initAIChat() {
     }
 }
 
-function _startDailyBriefing(name) {
-    const greeting = name && name !== 'there' ? name : '';
-    const briefingMsg =
-        `Give ${greeting || 'the user'} a quick daily briefing. ` +
-        `Check the weather and any available sensors (temperature, humidity, air quality). ` +
-        `Summarise in 3–4 short bullets. Keep it warm and concise.` +
-        (greeting ? ` Address them as ${greeting}.` : '');
-    _sendChatMessage(briefingMsg, /* hidden */ true, name);
+// Built from the weather and sensor data directly, so opening this page uses no AI tokens.
+async function _startDailyBriefing(name) {
+    const lbl = document.createElement('div');
+    lbl.className = 'chat-briefing-label';
+    lbl.textContent = "Today's Briefing";
+    document.getElementById('chat-messages')?.appendChild(lbl);
+    const typing = _appendTyping();
+
+    let loc = {};
+    try { loc = JSON.parse(localStorage.getItem('wx-loc')) || {}; } catch {}
+    const [weather, states] = await Promise.all([
+        api('/api/weather?' + new URLSearchParams(loc)).catch(() => null),
+        HA_TOKEN_SET ? api('/api/ha/states').catch(() => null) : null,
+    ]);
+
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const lines = [`${hello}${name && name !== 'there' ? ', ' + name : ''}!`];
+
+    const cur = weather?.data?.current, daily = weather?.data?.daily;
+    if (cur) {
+        lines.push(`• **Now:** ${Math.round(cur.temperature_2m)}°F, ${(WX_DESC[cur.weather_code] || 'unknown conditions').toLowerCase()}, feels like ${Math.round(cur.apparent_temperature)}°F`);
+        if (daily?.temperature_2m_max?.length) lines.push(`• **Today:** high ${Math.round(daily.temperature_2m_max[0])}°F, low ${Math.round(daily.temperature_2m_min[0])}°F`);
+    } else {
+        lines.push('• Weather is unavailable right now');
+    }
+    if (Array.isArray(states)) {
+        const wanted = ['temperature', 'humidity', 'aqi', 'pm25', 'carbon_dioxide'];
+        states.filter(s => wanted.includes(s.attributes?.device_class) && !isNaN(parseFloat(s.state))).slice(0, 4)
+            .forEach(s => lines.push(`• **${s.attributes.friendly_name || s.entity_id}:** ${s.state}${s.attributes.unit_of_measurement || ''}`));
+        lines.push(`• **Devices on:** ${states.filter(s => s.state === 'on').length}`);
+    }
+    typing.remove();
+    _appendBubble('assistant', lines.join('\n'));
 }
 
 async function sendChat() {
     const input = document.getElementById('chat-input');
     const text  = input.value.trim();
-    if (!text) return;
+    if (!text || _mainChat.busy) return;
     input.value = '';
-    _sendChatMessage(text, false, _getChatUserName());
-}
-
-async function _sendChatMessage(text, hidden, userName) {
-    const send = document.getElementById('chat-send');
-    if (send) send.disabled = true;
-
     // Hide suggestion chips once a message is sent
     const sug = document.getElementById('chat-suggestions');
     if (sug) sug.style.display = 'none';
+    _runChat(_mainChat, text);
+}
 
-    if (!hidden) _appendBubble('user', text);
-    _chatHistory.push({ role: 'user', content: text });
-
-    if (hidden) {
-        const lbl = document.createElement('div');
-        lbl.className = 'chat-briefing-label';
-        lbl.textContent = "Today's Briefing";
-        document.getElementById('chat-messages')?.appendChild(lbl);
-    }
-
-    const typing = _appendTyping();
-
-    try {
-        const r = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages: _chatHistory, user_name: userName || '' }),
-        });
-        const d = await r.json();
-        typing.remove();
-
-        if (d.tool_calls && d.tool_calls.length) {
-            d.tool_calls.forEach(tc => _appendToolChip(tc));
-        }
-
-        const reply = d.reply || d.error || 'No response';
-        _appendBubble('assistant', reply);
-        if (d.reply) _chatHistory.push({ role: 'assistant', content: d.reply });
-    } catch (e) {
-        typing.remove();
-        _appendBubble('assistant', 'Error: ' + e.message);
-    }
-
-    if (send) send.disabled = false;
-    _scrollChat();
+function clearChat() {
+    _resetChat(_mainChat);
+    document.querySelectorAll('#chat-messages > :not(.chat-welcome):not(.chat-suggestions)').forEach(el => el.remove());
+    const sug = document.getElementById('chat-suggestions');
+    if (sug) sug.style.display = '';
+    document.getElementById('chat-input')?.focus();
 }
 
 function useSuggestion(btn) {

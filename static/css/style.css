@@ -850,6 +850,13 @@ input[type=range].dc-slider { accent-color:var(--dc-accent,var(--ios-blue)); }
 #chat-send:hover   { opacity:.85; }
 #chat-send:disabled { background:var(--sys-fill-3); color:var(--sys-label-3); }
 
+.chat-note   { align-self:flex-start; font-size:11px; color:var(--sys-label-2); padding:0 6px; margin-top:-4px; }
+.chat-status { text-align:center; font-size:12px; color:var(--sys-label-2); padding-top:4px; }
+.chat-forgotten {
+  align-self:stretch; display:flex; align-items:center; gap:10px; margin:8px 0;
+  font-size:12px; color:var(--sys-label-2);
+}
+.chat-forgotten::before, .chat-forgotten::after { content:""; flex:1; border-top:1px solid var(--sys-sep); }
 .chat-footer { text-align:center; padding:2px 0 0; }
 .chat-change-name {
   font-size:12px; color:var(--sys-label-3); background:none;

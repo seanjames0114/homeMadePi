@@ -101,11 +101,15 @@ def track(service, name):
     record("dependency", name, service=service, ms=(time.perf_counter() - start) * 1000)
 
 
-def _ai_cost(model, tokens_in, tokens_out):
-    if model not in AI_PRICES:
-        return None
-    rate_in, rate_out = AI_PRICES[model][1 if tokens_in > 100_000 else 0]
-    return (tokens_in * rate_in + tokens_out * rate_out) / 1_000_000
+def ai_usage(model, usage):
+    """Tokens and estimated cost of one call. Cached input is billed at 0.1x, saving it at 1.25x."""
+    read = getattr(usage, "cache_read_input_tokens", 0) or 0
+    write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    tokens_in, cost = usage.input_tokens + read + write, None
+    if model in AI_PRICES:
+        rate_in, rate_out = AI_PRICES[model][1 if tokens_in > 100_000 else 0]
+        cost = ((usage.input_tokens + read * 0.1 + write * 1.25) * rate_in + usage.output_tokens * rate_out) / 1_000_000
+    return {"tokens_in": tokens_in, "tokens_out": usage.output_tokens, "cost": cost}
 
 
 def ai_call(create, **kwargs):
@@ -118,12 +122,8 @@ def ai_call(create, **kwargs):
         record("ai", model, service=AI_SERVICE, ok=0, status=status, ms=(time.perf_counter() - start) * 1000)
         error(AI_SERVICE, getattr(exc, "message", None) or f"{type(exc).__name__}: {exc}", exc, status=status)
         raise
-    usage = response.usage
-    tokens_in = (usage.input_tokens + (getattr(usage, "cache_read_input_tokens", 0) or 0)
-                 + (getattr(usage, "cache_creation_input_tokens", 0) or 0))
     record("ai", model, service=AI_SERVICE, ms=(time.perf_counter() - start) * 1000,
-           tokens_in=tokens_in, tokens_out=usage.output_tokens,
-           cost=_ai_cost(model, tokens_in, usage.output_tokens))
+           **ai_usage(model, response.usage))
     return response
 
 
