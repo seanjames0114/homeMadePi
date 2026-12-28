@@ -2,6 +2,8 @@
 
 A smart home dashboard you can talk to — runs on a Raspberry Pi, opens in any browser on your Wi-Fi.
 
+**Host a vacation rental?** We're looking for pilot hosts for a guest version, where guests ask for heat, light or a scene in plain words. The guest screen is still being built. [Ask to join the pilot](https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20to%20pilot%20HomeMade%20Pi) (public, so leave out addresses).
+
 ---
 
 ## What it does
@@ -67,8 +69,7 @@ Test the dashboard on your Mac, Windows PC, or Linux machine before touching the
 
 ```bash
 # 1. Clone the repo
-git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
-  https://github.com/seanjames0114/homeMadePi.git
+git clone https://github.com/seanjames0114/homeMadePi.git
 cd homeMadePi
 
 # 2. Create a virtual environment
@@ -123,8 +124,7 @@ sudo apt update && sudo apt upgrade -y
 sudo apt install -y git python3-pip python3-venv
 
 # Clone the repo
-git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
-  https://github.com/seanjames0114/homeMadePi.git
+git clone https://github.com/seanjames0114/homeMadePi.git
 cd homeMadePi
 
 # Create a virtual environment and install
