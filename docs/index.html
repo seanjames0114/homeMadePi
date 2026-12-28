@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>HomeMade Pi</title>
-<meta name="claude:search" content="Marketing site for HomeMade Pi, a smart home tablet for vacation rentals that lets guests ask for heat, light or a scene in plain words. Visitors play with an illustrated house, see app screenshots, build status and an architecture diagram they can trace, and copy install commands. Hosts can pick features and get a price estimate with labor, hardware and tax. Terracotta, cream and sage with chunky type. A product landing page for rental hosts.">
+<meta name="claude:search" content="Marketing site for HomeMade Pi, a wall tablet that runs a smart home by plain request, sold to households and to vacation rental hosts. Visitors play with an illustrated house, see app screenshots, build status and an architecture diagram they can trace, and copy install commands. Homeowners, families, roommates and hosts can price a setup with labor, hardware, support and tax. Terracotta, cream and sage with chunky type. A product landing page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A tablet for vacation rentals. Guests ask for heat, light or a movie scene in plain words, and the house does it.">
+<meta name="description" content="One screen for your heat, lights, calendar and lists. Ask in plain words, and the house does it. For homes and vacation rentals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Unbounded:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--red:#9A5230;--deep:#1E1512;--blush:#F0DFCB;--leaf:#F6CF8F;--bg:light-dark(#F5F0EA,#17100D);--ink:light-dark(#1A1310,#F5F0EA);--soft:light-dark(#6B5D52,#C8B5A6);--line:light-dark(#DCCFC2,#4A3A31);--link:light-dark(#9A5230,#E5A274)}
@@ -47,13 +47,14 @@ nav b{font:700 18px Unbounded,sans-serif;margin-right:auto}nav a{padding:10px 0;
 .trace button{border-color:var(--red);background:none;color:#7A3A28}.trace button[aria-pressed=true]{background:var(--red);color:#fff}
 #steps{margin:32px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px 28px}#steps li{border-top:3px solid var(--red);padding-top:10px;font-size:16px}
 .calc{color-scheme:light;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:start}
-fieldset{border:0;border-top:1px solid #C9B39B;margin:0 0 26px;padding:16px 0 0}legend{float:left;width:100%;font:700 17px Unbounded,sans-serif;margin-bottom:12px}legend+*{clear:both}
+fieldset{border:0;border-top:1px solid #C9B39B;margin:0 0 26px;padding:16px 0 0}legend{float:left;width:100%;font:700 17px Unbounded,sans-serif;margin-bottom:12px}legend~*{clear:both}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end}form label{font-weight:500;font-size:15px}
 form input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:46px;margin-top:6px;padding:10px 12px;border:1px solid #9A7F68;border-radius:12px;background:#fff;color:#1A1310;font:16px Figtree,sans-serif}textarea{resize:vertical}
 .adds{display:grid;margin:12px 0 18px}.adds label{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #D9C4AD;cursor:pointer}.adds input{width:22px;height:22px;accent-color:#9A5230;margin:0}.adds b{display:block;font-size:16px}.adds i{font:700 16px Unbounded,sans-serif}
 .bill{background:#1E1512;color:#F5F0EA;border-radius:22px;padding:clamp(20px,2.6vw,32px);position:sticky;top:20px}.bill h3{margin:22px 0 6px;color:#F6CF8F;font-size:16px}.bill h3:first-child{margin-top:0}
 .bill dl{margin:0}.bill dl div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}.bill dt small{display:block;color:#C8B5A6;font-size:14px}.bill dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}.bill .sum{border-top:1px solid #54433A;font-weight:700}
 .bill .big{font:700 clamp(30px,3.6vw,42px)/1.1 Unbounded,sans-serif;margin:4px 0 6px}.bill p{font-size:15px}.bill .row{margin:18px 0 12px}.pilotlist a{font-weight:700}
+[hidden]{display:none!important}.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:24px clamp(24px,4vw,56px);margin:clamp(40px,5vw,64px) 0;color:#1A1310}.who div{border-top:2px solid #9A5230;padding-top:14px}.who h3{margin:0 0 6px}.homeprice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px clamp(24px,4vw,56px);align-items:start}.homeprice .price b{color:#9A5230}.homeprice .row{margin-top:18px}.homeprice .note{margin-top:14px}.btn.dark{background:#9A5230;color:#fff}
 .price{display:flex;flex-wrap:wrap;gap:14px 40px}.price b{display:block;font:700 clamp(40px,5vw,60px)/1.1 Unbounded,sans-serif;color:var(--leaf)}.red ul.list li{border-color:#C98F70}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
 ul.list{list-style:none;margin:18px 0 0;padding:0}ul.list li{padding:13px 0;border-top:1px solid var(--line)}.deep ul.list li{border-color:#54433A}ul.list b{display:block}
@@ -65,11 +66,11 @@ pre{margin:0 0 14px;background:#1A1310;color:#F5F0EA;padding:20px;border-radius:
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header class="band red"><div class="in">
-<nav><b>HomeMade Pi</b><a href="#product">For guests</a><a class="k" href="#price">Pricing</a><a href="#status">Status</a><a class="k" href="#architecture">How it works</a><a href="#install">Build your own</a></nav>
+<nav><b>HomeMade Pi</b><a class="k" href="#home">Homes</a><a class="k" href="#pilot">Rentals</a><a class="k" href="#price">Pricing</a><a href="#status">Status</a><a href="#architecture">How it works</a><a href="#install">Build your own</a></nav>
 <div class="hero"><div class="copy">
-<h1>Let the house answer your guests</h1>
-<p>We’re building a tablet for vacation rentals. Guests say what they need in plain words, and the heat, lights and scenes follow. The controls work today, and we’re looking for our first pilot hosts.</p>
-<div class="row"><a class="btn" href="#pilot">Join the pilot</a><a class="btn ghost" href="#architecture">See how it works</a></div></div>
+<h1>Ask, and the house does it</h1>
+<p>One screen for your heat, lights, calendar and lists. Say what you need in plain words. We set it up for you, at home or in a rental you host.</p>
+<div class="row"><a class="btn" href="#home">For your home</a><a class="btn ghost" href="#pilot">For your rental</a></div></div>
 <svg id="house" viewBox="0 0 760 560" role="group" aria-label="A cutaway house. Press a room to switch its light.">
 <circle cx="655" cy="82" r="42" fill="#F0DFCB"/><circle cx="638" cy="72" r="38" fill="#9A5230"/>
 <path d="M0 560V430Q90 370 190 425T420 400T620 420T760 385V560Z" fill="#7A3A28"/>
@@ -81,46 +82,56 @@ pre{margin:0 0 14px;background:#1A1310;color:#F5F0EA;padding:20px;border-radius:
 <g><path d="M352 330h56v32h-56z" fill="#2f7d32"/><path d="M352 354h56v8h-56z" fill="#1d5a22"/><path d="M360 337h14v12h-14z" fill="#14100E"/><path d="M380 336h22v4h-22zM380 344h16v4h-16z" fill="#F6CF8F"/><circle cx="400" cy="350" r="3" fill="#E5A274"/></g>
 <path d="M0 528H760V560H0Z" fill="#140E0B"/><path d="M35 528q-6-70 14-104q24 36 16 104z" fill="#5E9B6E"/><path d="M50 528q6-54 2-104q22 40 13 104z" fill="#3D7050"/><path d="M700 528q-12-48 12-82q28 34 14 82z" fill="#5E9B6E"/>
 </svg></div></div></header>
-<section class="talk" aria-label="Try it"><div class="in"><div><div class="row" id="asks"></div><small>A scripted demo of a sample rental. You can also press any room.</small></div><div id="chat" aria-live="polite"></div></div></section>
+<section class="talk" aria-label="Try it"><div class="in"><div><div class="row" id="asks"></div><small>A scripted demo of a sample house. You can also press any room.</small></div><div id="chat" aria-live="polite"></div></div></section>
 
 <main>
 <section class="band bg" id="product"><div class="in">
-<div class="shot"><div><h2>No app, no manual, no 11 pm text</h2><p>A guest types “it’s freezing, can you warm it up?” The assistant finds the thermostat, turns it up and says what it did. Every action is listed in the chat.</p><p>They don’t need to learn your app or work out which switch does what.</p></div><figure><img src="assistant.webp" width="1770" height="1140" alt="The assistant raising the thermostat to 72 degrees and turning the bedroom light on low after a guest says it is freezing"></figure></div>
-<div class="shot"><div><h2>Your devices, one screen</h2><p>Lights, climate, fans, locks, scenes and sensors sit together, with brightness and temperature on the card. It reads what you already have in Home Assistant, so there’s nothing to pair again.</p><p>As the host, you also get automations, a log of service errors and an estimate of what the AI is costing.</p></div><figure><img src="devices.webp" width="1770" height="1140" alt="The Smart Home screen with light, switch and thermostat cards"></figure></div>
-<p class="note" style="margin-top:44px">Real screenshots of the app in host view, running against a sample house with scripted assistant replies.</p>
+<div class="shot"><div><h2>Say it, don’t hunt for it</h2><p>Type “it’s freezing, can you warm it up?” The assistant finds the thermostat, turns it up and says what it did. Every action is listed in the chat.</p><p>It opens in any browser on your Wi-Fi, so nobody has to install an app or learn which switch does what.</p></div><figure><img src="assistant.webp" width="1770" height="1140" alt="The assistant raising the thermostat to 72 degrees and turning the bedroom light on low after someone says it is freezing"></figure></div>
+<div class="shot"><div><h2>Your devices, one screen</h2><p>Lights, climate, fans, locks, scenes and sensors sit together, with brightness and temperature on the card. It reads what you already have in Home Assistant, so there’s nothing to pair again.</p><p>You also get automations, a log of service errors and an estimate of what the AI is costing.</p></div><figure><img src="devices.webp" width="1770" height="1140" alt="The Smart Home screen with light, switch and thermostat cards"></figure></div>
+<p class="note" style="margin-top:44px">Real screenshots of the app with full control, running against a sample house with scripted assistant replies.</p>
 </div></section>
 
-<section class="band red" id="pilot"><div class="in two"><div class="end" style="align-content:start"><h2>Pilot it in one of your rentals</h2><p style="font-size:19px">We’re starting with a few hosts and building the guest screen with them. You’ll see a working demo before you pay anything.</p><a class="btn" href="https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20to%20pilot%20HomeMade%20Pi">Ask to join the pilot</a><p style="font-size:15px">This opens a public GitHub issue. Say how many rentals you have and which smart devices they use, but leave out addresses.</p></div>
-<div><div class="price"><div><b>$29</b>a month per property</div><div><b>$65</b>an hour for setup labor</div></div><ul class="list"><li><b>Setup</b>We connect the lights, climate and scenes you want guests to use.</li><li><b>Your house guide</b>Wi-Fi, checkout and how things work, built with you during the pilot.</li><li><b>Support</b>Help from the people building it.</li><li><b>Hardware</b>Use your own, or we supply it. <a href="#price">Estimate your price</a></li></ul></div></div></section>
+<section class="band blush" id="home"><div class="in">
+<div class="shot" style="margin-top:0"><div><h2>Give the whole household one screen</h2><p>Put it in the kitchen. Everyone sees what’s coming up, adds to the grocery list and turns the heat down without asking whose phone has the app.</p><p>Events come from the calendar you already use, such as Google, iCloud or Outlook.</p></div><figure><img src="planner.webp" width="1770" height="1140" alt="The Planner screen with upcoming events, a to-do list and a grocery list, filled with sample entries"></figure></div>
+<div class="who"><div><h3>Homeowners</h3><p>Lights, heat, fans and locks from different brands on one wall screen, if they work with Home Assistant.</p></div><div><h3>Families</h3><p>Calendar, to-dos and groceries next to the controls, with routines for bedtime and mornings.</p></div><div><h3>Roommates and renters</h3><p>Plug-in lights and plugs, so nothing gets wired in. You share one full-control password for now.</p></div></div>
+<div class="homeprice"><div><div class="price"><div><b>$549</b>installed, hardware included</div><div><b>$163</b>remote, with your own hardware</div></div><p class="note">Examples before sales tax, for 10 devices and a 15-mile trip.</p></div>
+<div><p><b>Pay once.</b> Support is optional at $9 a month. The assistant uses your own Claude account, which bills you for what you use. We connect plug-in and already installed devices. Wiring is a job for an electrician.</p><div class="row"><a class="btn dark" href="#price" data-place="home">Price your home</a></div></div></div>
+</div></section>
+
+<section class="band red" id="pilot"><div class="in two"><div class="end" style="align-content:start"><h2>Pilot it in one of your rentals</h2><p style="font-size:19px">Fewer 11 pm texts about the heat. We’re starting with a few hosts and building the guest screen with them. You’ll see a working demo before you pay anything.</p><a class="btn" href="https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20to%20pilot%20HomeMade%20Pi">Ask to join the pilot</a><p style="font-size:15px">This opens a public GitHub issue. Say how many rentals you have and which smart devices they use, but leave out addresses.</p></div>
+<div><div class="price"><div><b>$29</b>a month per property</div><div><b>$65</b>an hour for setup labor</div></div><ul class="list"><li><b>Setup</b>We connect the lights, climate and scenes you want guests to use.</li><li><b>Your house guide</b>Wi-Fi, checkout and how things work, built with you during the pilot.</li><li><b>Support</b>Help from the people building it.</li><li><b>Hardware</b>Use your own, or we supply it. <a href="#price" data-place="rental">Price your rental</a></li></ul></div></div></section>
 
 <section class="band blush" id="price"><div class="in">
-<div class="head"><h2>Build your setup and see the price</h2><p>Choose what each rental needs. The estimate covers labor, travel, hardware, add-ons and sales tax.</p></div>
+<div class="head"><h2>Build your setup and see the price</h2><p>Choose your place and what it needs. The estimate covers labor, travel, hardware, extras and sales tax.</p></div>
 <div class="calc"><form id="calc">
-<fieldset><legend>Your rentals</legend><div class="fields">
-<label for="q-props">Number of rentals<input id="q-props" type="number" inputmode="numeric" min="1" max="500" value="1"></label>
-<label for="q-dev">Smart devices in each<input id="q-dev" type="number" inputmode="numeric" min="1" max="100" value="10"></label>
-<label for="q-nights">Nights booked a year, each<input id="q-nights" type="number" inputmode="numeric" min="1" max="365" value="210"></label></div></fieldset>
+<fieldset><legend>Your place</legend><div class="fields">
+<label for="q-place">What it’s for<select id="q-place"><option value="home">My home</option><option value="rental">A vacation rental</option></select></label>
+<label for="q-props" data-for="rental">Number of rentals<input id="q-props" type="number" inputmode="numeric" min="1" max="500" value="1"></label>
+<label for="q-dev">Smart devices<input id="q-dev" type="number" inputmode="numeric" min="1" max="100" value="10"></label>
+<label for="q-nights" data-for="rental">Nights booked a year, each<input id="q-nights" type="number" inputmode="numeric" min="1" max="365" value="210"></label></div></fieldset>
 <fieldset><legend>Setup</legend><div class="fields">
-<label for="q-visit">How we set it up<select id="q-visit"><option value="site">We come to the rental</option><option value="remote">Remote, you plug it in</option></select></label>
-<label for="q-miles">Miles to each rental, one way<input id="q-miles" type="number" inputmode="numeric" min="0" max="300" value="15"></label>
+<label for="q-visit">How we set it up<select id="q-visit"><option value="site">We come to you</option><option value="remote">Remote, you plug it in</option></select></label>
+<label for="q-miles">Miles from us, one way<input id="q-miles" type="number" inputmode="numeric" min="0" max="300" value="15"></label>
 <label for="q-kit">Hardware<select id="q-kit"><option value="299">Pi, tablet and wall mount</option><option value="139">Tablet and wall mount only</option><option value="0">I have everything</option></select></label></div></fieldset>
-<fieldset><legend>Add features</legend><p class="note">These are planned. You’d pay for each one only once it’s working in your rental.</p><div class="adds">
-<label for="a-extras"><input type="checkbox" id="a-extras" data-m="5" data-n="Paid extras"><span><b>Paid extras</b>Late checkout, early check-in, firewood</span><i>$5</i></label>
-<label for="a-booking"><input type="checkbox" id="a-booking" data-m="5" data-n="Booking sync"><span><b>Booking sync</b>Welcome scene on arrival, reset at checkout</span><i>$5</i></label>
-<label for="a-energy"><input type="checkbox" id="a-energy" data-m="4" data-n="Empty-house saver"><span><b>Empty-house saver</b>Turns heat and lights down between stays</span><i>$4</i></label>
-<label for="a-alerts"><input type="checkbox" id="a-alerts" data-m="3" data-n="Host alerts"><span><b>Host alerts</b>A message when a device drops offline</span><i>$3</i></label>
-<label for="a-lang"><input type="checkbox" id="a-lang" data-m="3" data-n="More languages"><span><b>More languages</b>Screens and house guide in your guests’ language</span><i>$3</i></label>
-<label for="a-tablet"><input type="checkbox" id="a-tablet" data-m="4" data-h="139" data-n="Second tablet"><span><b>Second tablet</b>For another floor or a guest house, plus $139 hardware</span><i>$4</i></label></div>
-<label for="q-idea">Something else you’d want<textarea id="q-idea" rows="3" maxlength="600" placeholder="For example: let guests start the hot tub an hour before they want it"></textarea></label></fieldset>
+<fieldset><legend>Add features</legend><p class="note" data-for="rental">These are planned. You’d pay for each one only once it’s working in your rental.</p><div class="adds">
+<label for="h-support" data-for="home"><input type="checkbox" id="h-support" data-m="9" data-n="Support"><span><b>Support</b>Updates and up to 15 minutes of help a month, then $65 an hour</span><i>$9/mo</i></label>
+<label for="h-tablet" data-for="home"><input type="checkbox" id="h-tablet" data-h="139" data-n="Second tablet"><span><b>Second tablet</b>For upstairs or a shared hallway</span><i>$139</i></label>
+<label for="a-extras" data-for="rental"><input type="checkbox" id="a-extras" data-m="5" data-n="Paid extras"><span><b>Paid extras</b>Late checkout, early check-in, firewood</span><i>$5</i></label>
+<label for="a-booking" data-for="rental"><input type="checkbox" id="a-booking" data-m="5" data-n="Booking sync"><span><b>Booking sync</b>Welcome scene on arrival, reset at checkout</span><i>$5</i></label>
+<label for="a-energy" data-for="rental"><input type="checkbox" id="a-energy" data-m="4" data-n="Empty-house saver"><span><b>Empty-house saver</b>Turns heat and lights down between stays</span><i>$4</i></label>
+<label for="a-alerts" data-for="rental"><input type="checkbox" id="a-alerts" data-m="3" data-n="Host alerts"><span><b>Host alerts</b>A message when a device drops offline</span><i>$3</i></label>
+<label for="a-lang" data-for="rental"><input type="checkbox" id="a-lang" data-m="3" data-n="More languages"><span><b>More languages</b>Screens and house guide in your guests’ language</span><i>$3</i></label>
+<label for="a-tablet" data-for="rental"><input type="checkbox" id="a-tablet" data-m="4" data-h="139" data-n="Second tablet"><span><b>Second tablet</b>For another floor or a guest house, plus $139 hardware</span><i>$4</i></label></div>
+<label for="q-idea">Something else you’d want<textarea id="q-idea" rows="3" maxlength="600" placeholder="For example: remind us to lock the back door at 10"></textarea></label></fieldset>
 <fieldset><legend>Tax</legend><div class="fields">
 <label for="q-tax">Your sales tax rate, %<input id="q-tax" type="number" inputmode="decimal" min="0" max="15" step="0.01" value="7"></label>
 <label for="q-taxon">What your state taxes<select id="q-taxon"><option value="hw">Hardware only</option><option value="hwsub">Hardware and subscription</option><option value="all">Everything, labor included</option></select></label></div></fieldset>
 </form>
 <div class="bill" id="bill" aria-live="polite"></div></div></div></section>
 
-<section class="band bg" id="status"><div class="in"><div class="head"><h2>What’s ready, and what pilots will shape</h2><p>The house controls work now. The guest side is what we want to build with real hosts.</p></div>
-<div class="two"><div class="live"><h3>Works today</h3><ul class="list"><li><b>AI assistant</b>Switches devices, sets lights and climate, runs scenes, and reads sensors and weather.</li><li><b>Device control</b>Live states through Home Assistant.</li><li><b>Routines</b>Automations by time, device or sunset.</li><li><b>Host login</b>Full control with a password. A separate guest password is view-only for now.</li><li><b>Usage and error log</b>Kept on the Pi for 30 days, with estimated AI cost.</li></ul></div>
-<div class="bench"><h3>Building with pilot hosts</h3><ul class="list"><li><b>Guest screen</b>Lets guests ask for things, with locks, settings and your calendar off limits.</li><li><b>House guide</b>Wi-Fi, checkout, appliances and local tips.</li><li><b>Fresh start at checkout</b>Clears each guest’s chat and name.</li><li><b>Floor plan</b>Tap a room to control it. The map still needs work.</li></ul></div></div></div></section>
+<section class="band bg" id="status"><div class="in"><div class="head"><h2>What works, and what comes next</h2><p>The home controls and planner work now. Rentals still need the guest screen, which we want to build with real hosts.</p></div>
+<div class="two"><div class="live"><h3>Works today</h3><ul class="list"><li><b>AI assistant</b>Switches devices, sets lights and climate, runs scenes, and reads sensors and weather.</li><li><b>Device control</b>Live states through Home Assistant.</li><li><b>Routines</b>Automations by time, device or sunset.</li><li><b>Planner</b>Upcoming events, to-dos and groceries on one page.</li><li><b>Two passwords</b>One has full control. The other can only look.</li><li><b>Usage and error log</b>Kept on the Pi for 30 days, with estimated AI cost.</li></ul></div>
+<div class="bench"><h3>Still to build</h3><ul class="list"><li><b>A login for each person</b>So roommates and kids can have their own limits.</li><li><b>Guest screen</b>For rentals. Lets guests ask for things, with locks, settings and your calendar off limits.</li><li><b>House guide</b>Wi-Fi, checkout, appliances and local tips.</li><li><b>Fresh start at checkout</b>Clears each guest’s chat and name.</li><li><b>Floor plan</b>Tap a room to control it. The map still needs work.</li></ul></div></div></div></section>
 
 <section class="band blush" id="architecture"><div class="in">
 <div class="head"><h2>One small server in the middle</h2><p>Your screens only ever talk to the Pi. The Pi holds the keys, talks to your devices and calls outside services when a request needs them. Pick a request and follow it.</p></div>
@@ -129,10 +140,10 @@ pre{margin:0 0 14px;background:#1A1310;color:#F5F0EA;padding:20px;border-radius:
 
 <section class="band deep"><div class="in two">
 <div><h2>What stays in the house</h2><ul class="list"><li><b>The dashboard</b>Served from the Pi, to devices on your network.</li><li><b>Your keys</b>Kept in a <code>.env</code> file on the Pi. The browser never gets the Home Assistant token or the Claude key.</li><li><b>Tapped controls</b>A tap goes from the Pi to Home Assistant. No AI involved.</li><li><b>Accounts</b>There are none to create, because there is no HomeMade Pi cloud.</li></ul></div>
-<div><h2>What goes out</h2><ul class="list"><li><b>Chats, to Claude</b>The current conversation, the name entered, and the device states or readings the assistant looks up. Guests will be told this.</li><li><b>Coordinates, to Open-Meteo</b>A location, in return for the weather.</li><li><b>Fonts and icons</b>Your browser loads these from public CDNs.</li><li><b>Only if you connect them</b>Spotify, and the calendar link you provide.</li></ul></div>
+<div><h2>What goes out</h2><ul class="list"><li><b>Chats, to Claude</b>The current conversation, the name entered, and the device states or readings the assistant looks up. In rentals, guests will be told this.</li><li><b>Coordinates, to Open-Meteo</b>A location, in return for the weather.</li><li><b>Fonts and icons</b>Your browser loads these from public CDNs.</li><li><b>Only if you connect them</b>Spotify, and the calendar link you provide.</li></ul></div>
 </div></section>
 
-<section class="band blush" id="install"><div class="in two"><div class="head" style="margin:0;align-content:start"><h2>Rather build your own?</h2><p>The code is public, and it works just as well at home. You need a Raspberry Pi with Python 3 and a Home Assistant setup. For the assistant, add your own Claude API key; Anthropic bills you for what you use.</p><p>Change <code>ADMIN_PASSWORD</code>, then add <code>HOME_ASSISTANT_URL</code>, <code>HA_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> to <code>.env</code> before the last step. Then open <code>http://your-pi-ip:5000</code> on any screen in the house.</p></div>
+<section class="band blush" id="install"><div class="in two"><div class="head" style="margin:0;align-content:start"><h2>Rather build your own?</h2><p>The code is public. You need a Raspberry Pi with Python 3 and a Home Assistant setup. For the assistant, add your own Claude API key; Anthropic bills you for what you use.</p><p>Change <code>ADMIN_PASSWORD</code>, then add <code>HOME_ASSISTANT_URL</code>, <code>HA_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> to <code>.env</code> before the last step. Then open <code>http://your-pi-ip:5000</code> on any screen in the house.</p></div>
 <div><pre id="cmd">git clone https://github.com/seanjames0114/homeMadePi
 cd homeMadePi
 python3 -m venv .venv
@@ -160,7 +171,7 @@ const A=[
 ['It’s freezing in here',{living:'on',kitchen:'on',office:'',bedroom:'dim',bathroom:''},['Checking your devices','Setting thermostat → 72°','Adjusting bedroom'],'The heat is going up to 72° and the bedroom light is on low. Give it a little while to warm up.',72],
 ['Movie night please',{living:'dim',kitchen:'',office:'',bedroom:'',bathroom:''},['Activating scene: movie time','Adjusting living room','Turn off kitchen'],'Done. The living room is dimmed, the kitchen is off, and the TV is all yours.',70],
 ['We’re heading to bed',{living:'',kitchen:'',office:'',bedroom:'dim',bathroom:''},['Activating scene: good night','Setting thermostat → 66°'],'Everything is off except a low light in the bedroom. Sleep well.',66],
-['We’re checking out',{living:'',kitchen:'',office:'',bedroom:'',bathroom:''},['Turn off 5 lights','Setting thermostat → 60°'],'All the lights are off and the heat is down to 60°. Safe travels!',60]];
+['We’re heading out',{living:'',kitchen:'',office:'',bedroom:'',bathroom:''},['Turn off 5 lights','Setting thermostat → 60°'],'All the lights are off and the heat is down to 60°. See you later!',60]];
 $('#asks').innerHTML=A.map(a=>`<button>${a[0]}</button>`).join('');
 const press=(sel,i)=>$$(sel).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
 const ask=i=>{press('#asks button',i);for(const k in A[i][1])set(k,A[i][1][k]);$('#house').classList.toggle('movie',i===1);$('#temp').textContent=A[i][4]+'°';say(A[i][2],A[i][3])};
@@ -172,22 +183,22 @@ const P={month:29,hour:65,mile:.75,site:[2,.15],remote:[1.5,.1],off:n=>n>=10?.2:
 const usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const num=(id,lo,hi)=>{const v=parseFloat($(id).value);return Math.min(hi,Math.max(lo,Number.isFinite(v)?v:lo))};
 const quote=()=>{
-const n=Math.round(num('#q-props',1,500)),d=num('#q-dev',1,100),site=$('#q-visit').value==='site',[h0,h1]=P[site?'site':'remote'],hrs=(h0+h1*d)*n;
-const adds=$$('.adds input:checked'),labor=hrs*P.hour,miles=site?num('#q-miles',0,300)*2*n:0,travel=miles*P.mile;
-const hw=(+$('#q-kit').value+adds.reduce((t,a)=>t+(+a.dataset.h||0),0))*n,extra=adds.reduce((t,a)=>t+ +a.dataset.m,0),off=P.off(n),gross=(P.month+extra)*n,sub=gross*(1-off);
+const home=$('#q-place').value==='home',n=home?1:Math.round(num('#q-props',1,500)),d=num('#q-dev',1,100),site=$('#q-visit').value==='site',[h0,h1]=P[site?'site':'remote'],hrs=(h0+h1*d)*n;
+const adds=$$('.adds input:checked').filter(a=>a.closest('label').dataset.for===(home?'home':'rental')),labor=hrs*P.hour,miles=site?num('#q-miles',0,300)*2*n:0,travel=miles*P.mile;
+const hw=(+$('#q-kit').value+adds.reduce((t,a)=>t+(+a.dataset.h||0),0))*n,extra=adds.reduce((t,a)=>t+(+a.dataset.m||0),0),base=home?0:P.month,off=P.off(n),gross=(base+extra)*n,sub=gross*(1-off);
 const rate=num('#q-tax',0,15)/100,on=$('#q-taxon').value,tax1=(hw+(on==='all'?labor+travel:0))*rate,taxM=on==='hw'?0:sub*rate;
 const once=labor+travel+hw+tax1,month=sub+taxM,year=once+month*12;
-return{n,hrs,labor,miles,travel,hw,extra,off,gross,sub,tax1,taxM,once,month,year,night:year/(n*num('#q-nights',1,365)),adds:adds.map(a=>a.dataset.n),site}};
+return{home,n,hrs,labor,miles,travel,hw,extra,off,gross,sub,tax1,taxM,once,month,year,night:year/(n*num('#q-nights',1,365)),adds:adds.map(a=>a.dataset.n),site}};
 const line=(a,b,c='',note='')=>`<div class="${c}"><dt>${a}${note?`<small>${note}</small>`:''}</dt><dd>${b}</dd></div>`;
-const summary=q=>['Rentals: '+q.n,'Setup: '+(q.site?'on site':'remote')+', about '+q.hrs.toFixed(1)+' hours','Hardware: '+usd(q.hw),'Add-ons: '+(q.adds.join(', ')||'none'),'Up front: '+usd(q.once),'Monthly: '+usd(q.month),'First year: '+usd(q.year),'Idea: '+($('#q-idea').value.trim()||'none')].join('\n');
-const bill=()=>{const q=quote();$('#q-miles').disabled=!q.site;
-$('#bill').innerHTML=`<h3>First year${q.n>1?', '+q.n+' rentals':''}</h3><div class="big">${usd(Math.round(q.year))}</div><p>About ${usd(q.night)} per booked night. After that, ${usd(q.month*12)} a year.</p>
+const summary=q=>[q.home?'For: my home':'Rentals: '+q.n,'Setup: '+(q.site?'on site':'remote')+', about '+q.hrs.toFixed(1)+' hours','Hardware: '+usd(q.hw),'Extras: '+(q.adds.join(', ')||'none'),'Up front: '+usd(q.once),'Monthly: '+usd(q.month),'First year: '+usd(q.year),'Idea: '+($('#q-idea').value.trim()||'none')].join('\n');
+const bill=()=>{const q=quote();$('#q-miles').disabled=!q.site;$$('#calc [data-for]').forEach(e=>e.hidden=e.dataset.for!==(q.home?'home':'rental'));
+$('#bill').innerHTML=`<h3>First year${q.n>1?', '+q.n+' rentals':''}</h3><div class="big">${usd(Math.round(q.year))}</div><p>${q.home?(q.month?`After that, ${usd(q.month*12)} a year for support.`:'Paid once. No monthly fee.'):`About ${usd(q.night)} per booked night. After that, ${usd(q.month*12)} a year.`}</p>
 <h3>Up front</h3><dl>${line('Setup labor',usd(q.labor),'',q.hrs.toFixed(1)+' hours at '+usd(P.hour))}${q.site?line('Travel',usd(q.travel),'',q.miles+' miles, round trip'):''}${line('Hardware',usd(q.hw))}${line('Sales tax',usd(q.tax1))}${line('Total up front',usd(q.once),'sum')}</dl>
-<h3>Each month</h3><dl>${line('HomeMade Pi',usd(P.month*q.n))}${q.extra?line('Add-ons',usd(q.extra*q.n),'',q.adds.join(', ')):''}${q.off?line('Volume discount','−'+usd(q.gross-q.sub),'',q.off*100+'% off'):''}${q.taxM?line('Sales tax',usd(q.taxM)):''}${line('Total each month',usd(q.month),'sum')}</dl>
-<div class="row"><a class="btn" id="send">Request this setup</a><button type="button" class="ghost" id="copyq">Copy estimate</button></div><p>This is an estimate, not a final quote. Tax rules vary by state. The request opens a public GitHub issue, so leave out addresses.</p>`;
-$('#send').href='https://github.com/seanjames0114/homeMadePi/issues/new?title='+encodeURIComponent('Pilot request: '+q.n+' rental'+(q.n>1?'s':''))+'&body='+encodeURIComponent(summary(q));
+${q.month?`<h3>Each month</h3><dl>${q.home?'':line('HomeMade Pi',usd(P.month*q.n))}${q.extra?line(q.home?'Support':'Add-ons',usd(q.extra*q.n),'',q.home?'':q.adds.join(', ')):''}${q.off?line('Volume discount','−'+usd(q.gross-q.sub),'',q.off*100+'% off'):''}${q.taxM?line('Sales tax',usd(q.taxM)):''}${line('Total each month',usd(q.month),'sum')}</dl>`:''}
+<div class="row"><a class="btn" id="send">Request this setup</a><button type="button" class="ghost" id="copyq">Copy estimate</button></div><p>${q.home?'Claude usage is billed to your own account. ':''}This is an estimate, not a final quote. Tax rules vary by state. The request opens a public GitHub issue, so leave out addresses.</p>`;
+$('#send').href='https://github.com/seanjames0114/homeMadePi/issues/new?title='+encodeURIComponent(q.home?'Home setup request':'Pilot request: '+q.n+' rental'+(q.n>1?'s':''))+'&body='+encodeURIComponent(summary(q));
 $('#copyq').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(summary(q));b.textContent='Copied'}catch{b.textContent='Copy blocked here'}}};
-$('#calc').addEventListener('input',bill);$('#calc').onsubmit=e=>e.preventDefault();bill();
+$$('[data-place]').forEach(a=>a.onclick=()=>{const e=$('#q-place');e.value=a.dataset.place;e.dispatchEvent(new Event('input',{bubbles:true}))});$('#calc').addEventListener('input',bill);$('#calc').onsubmit=e=>e.preventDefault();bill();
 // Architecture
 const Z=[['Your screens',[['screen','Any browser','Phone, tablet or laptop. Plain HTML, CSS and JavaScript.']]],
 ['Raspberry Pi',[['flask','HomeMade Pi','A Python and Flask server that serves the page and its API.'],['files','Local files','Settings, lists and usage logs.']]],

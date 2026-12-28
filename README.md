@@ -2,6 +2,8 @@
 
 A smart home dashboard you can talk to — runs on a Raspberry Pi, opens in any browser on your Wi-Fi.
 
+**Want it set up at home for you?** Homeowners, families and roommates can [ask for a home setup](https://github.com/seanjames0114/homeMadePi/issues/new?title=Home%20setup%20request) (public, so leave out addresses).
+
 **Host a vacation rental?** We're looking for pilot hosts for a guest version, where guests ask for heat, light or a scene in plain words. The guest screen is still being built. [Ask to join the pilot](https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20to%20pilot%20HomeMade%20Pi) (public, so leave out addresses).
 
 ---
