@@ -1,0 +1,19 @@
+<section class="page" id="page-routines">
+    {% if client_config.haConfigured %}
+    <div class="routines-toolbar">
+        <span class="routines-count" id="routines-count">Loading…</span>
+        <button class="btn" data-on-click="openRoutineBuilder"><i class="fas fa-plus"></i> New routine</button>
+    </div>
+    <div id="routine-suggestions"></div>
+    <div class="routines-list" id="routines-list">
+        <div class="routines-loading">Loading automations…</div>
+    </div>
+    {% else %}
+    <div class="ha-setup-card">
+        <div class="ha-setup-icon" style="background:rgba(48,209,88,.12);color:var(--ios-green)"><i class="fas fa-bolt"></i></div>
+        <h2>Connect Home Assistant</h2>
+        <p>Routines are powered by Home Assistant automations. Connect HA to manage and create routines.</p>
+        {% include "partials/ha-setup-steps.html" %}
+    </div>
+    {% endif %}
+</section>

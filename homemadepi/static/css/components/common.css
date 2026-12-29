@@ -1,0 +1,78 @@
+/* ── Cards ───────────────────────────────────────────────────────────────────── */
+.card {
+  background:var(--bg-card);
+  border-radius:var(--radius);
+  padding:16px;
+  overflow:hidden;
+  border:1px solid var(--sys-sep);
+  box-shadow:0 2px 12px rgba(100,70,50,.08), 0 1px 3px rgba(100,70,50,.05);
+}
+.card-header {
+  display:flex; align-items:center; gap:10px;
+  font-size:15px; font-weight:600; margin-bottom:14px;
+  letter-spacing:-.1px;
+}
+.card-header > *:last-child  { margin-left:auto; }
+.card-header > *:nth-last-child(2) { margin-left:auto; }
+.card-header-icon {
+  width:28px; height:28px; border-radius:var(--radius-xs);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; color:#fff; flex-shrink:0;
+}
+
+/* ── Grid helpers ────────────────────────────────────────────────────────────── */
+.grid   { display:grid; gap:12px; }
+.grid-3 { grid-template-columns:repeat(3,1fr); }
+.grid-2 { grid-template-columns:repeat(2,1fr); }
+.mt     { margin-top:12px; }
+.mb     { margin-bottom:12px; }
+.mt-sm  { margin-top:8px; }
+
+/* ── Loading / hint ──────────────────────────────────────────────────────────── */
+.loading { display:flex; align-items:center; gap:8px; color:var(--sys-label-2); font-size:15px; padding:8px 0; }
+.loading i { font-size:14px; }
+.setup-hint { display:flex; gap:10px; color:var(--sys-label-2); font-size:15px; padding:4px 0; }
+.setup-hint i { margin-top:2px; color:var(--sys-label-3); }
+.setup-hint p { margin-top:4px; font-size:13px; color:var(--sys-label-3); }
+.setup-hint strong { color:var(--sys-label); }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────────── */
+.btn {
+  display:inline-flex; align-items:center; gap:7px;
+  padding:11px 20px; border-radius:var(--radius-sm);
+  font-size:17px; font-weight:500;
+  background:var(--grad-orange); color:#fff;
+  transition:opacity var(--transition);
+}
+.btn:hover { opacity:.85; text-decoration:none; }
+.btn-sm { padding:8px 14px; font-size:14px; border-radius:var(--radius-xs); }
+.btn-spotify { background:#1DB954; }
+.btn-danger  { background:var(--ios-red); }
+
+.hdr-btn {
+  color:var(--sys-label-2); font-size:15px;
+  padding:5px 8px; border-radius:var(--radius-xs);
+  transition:all var(--transition);
+}
+.hdr-btn:hover { color:var(--sys-label); background:var(--sys-fill-3); }
+.badge { font-size:12px; font-weight:600; padding:3px 8px; border-radius:20px; background:var(--sys-fill-3); color:var(--sys-label-2); }
+
+/* ── iOS Toggle ──────────────────────────────────────────────────────────────── */
+.toggle { position:relative; display:inline-block; cursor:pointer; flex-shrink:0; }
+.toggle input { opacity:0; width:0; height:0; position:absolute; }
+.toggle-track {
+  display:block; width:51px; height:31px;
+  background:var(--sys-bg-tertiary);
+  border-radius:15.5px;
+  transition:background .3s cubic-bezier(.25,.1,.25,1);
+  position:relative;
+}
+.toggle input:checked + .toggle-track { background:var(--green); }
+.toggle-thumb {
+  position:absolute; top:2px; left:2px;
+  width:27px; height:27px; border-radius:50%;
+  background:#FFFFFF;
+  box-shadow:0 2px 8px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.2);
+  transition:transform .3s cubic-bezier(.25,.1,.25,1);
+}
+.toggle input:checked + .toggle-track .toggle-thumb { transform:translateX(20px); }

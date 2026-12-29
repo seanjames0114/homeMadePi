@@ -1,0 +1,12 @@
+<section class="page" id="page-insights">
+    <div class="sh-toolbar">
+        <div class="domain-chips" id="ins-range">
+            <button class="domain-chip active" data-days="1" data-on-click="fetchInsights">24 hours</button>
+            <button class="domain-chip" data-days="7" data-on-click="fetchInsights">7 days</button>
+            <button class="domain-chip" data-days="30" data-on-click="fetchInsights">30 days</button>
+        </div>
+        <button class="hdr-btn" data-on-click="fetchInsights" title="Refresh insights"><i class="fas fa-rotate"></i></button>
+    </div>
+    <div class="card" id="ins-ha" aria-live="polite">Checking Home Assistant…</div>
+    <div id="insights-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Loading…</span></div></div>
+</section>

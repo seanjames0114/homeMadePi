@@ -1,0 +1,37 @@
+/* ── Network ─────────────────────────────────────────────────────────────────── */
+.add-row { display:flex; gap:8px; align-items:center; padding-top:12px; border-top:1px solid var(--sys-sep); margin-top:10px; }
+.add-row input {
+  flex:1; background:var(--sys-bg-tertiary);
+  border:1px solid var(--sys-sep); border-radius:var(--radius-xs);
+  padding:8px 12px; color:var(--sys-label); font-size:15px; outline:none;
+}
+.add-row input::placeholder { color:var(--sys-label-3); }
+.add-row input:focus { border-color:var(--ios-blue); }
+
+.uptime-list { display:flex; flex-direction:column; gap:2px; }
+.uptime-row  { display:flex; align-items:center; gap:10px; padding:8px 0; }
+.uptime-dot  { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.uptime-dot.up      { background:var(--ios-green); box-shadow:0 0 6px rgba(48,209,88,.4); }
+.uptime-dot.down    { background:var(--ios-red); }
+.uptime-dot.pending { background:var(--ios-orange); }
+.uptime-name   { flex:1; font-size:15px; font-weight:500; }
+.uptime-host   { font-size:13px; color:var(--sys-label-2); }
+.uptime-status { font-size:14px; font-weight:500; }
+.uptime-status.up   { color:var(--ios-green); }
+.uptime-status.down { color:var(--ios-red); }
+.uptime-rm { color:var(--sys-label-3); font-size:14px; padding:4px 6px; }
+.uptime-rm:hover { color:var(--ios-red); }
+
+.devices-table { width:100%; border-collapse:collapse; font-size:14px; }
+.devices-table th {
+  text-align:left; padding:8px 10px;
+  font-size:12px; font-weight:600; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--sys-label-2);
+  border-bottom:1px solid var(--sys-sep);
+}
+.devices-table td { padding:8px 10px; border-bottom:1px solid rgba(255,255,255,.04); }
+.devices-table tr:last-child td { border-bottom:none; }
+.devices-table tr:hover td { background:var(--sys-fill-4); }
+.ip-mono  { font-family:'SFMono-Regular',Menlo,Monaco,Consolas,monospace; font-size:13px; }
+.mac-mono { font-family:'SFMono-Regular',Menlo,Monaco,Consolas,monospace; font-size:12px; color:var(--sys-label-2); }
+.device-vendor { font-size:12px; color:var(--sys-label-2); }

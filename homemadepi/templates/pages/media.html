@@ -1,0 +1,72 @@
+<section class="page" id="page-media">
+    <div class="grid grid-media">
+
+        <!-- Spotify -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon" style="background:linear-gradient(135deg,#1DB954,#0D7A38)"><i class="fab fa-spotify"></i></div>
+                <span>Spotify</span>
+                <div class="spotify-device-label" id="spotify-device"></div>
+            </div>
+            <div class="spotify-auth" id="spotify-auth">
+                <div style="font-size:4rem;color:#1DB954"><i class="fab fa-spotify"></i></div>
+                <p style="color:var(--sys-label-2);font-size:15px;text-align:center;max-width:220px;line-height:1.5">Control your Spotify playback from anywhere on your network</p>
+                {% if client_config.spotifyConfigured %}
+                <a href="/api/spotify/auth" class="btn btn-spotify"><i class="fab fa-spotify"></i> Connect Spotify</a>
+                {% else %}
+                {% if client_config.isAdmin %}<button class="btn btn-sm" data-on-click="showPage" data-target="settings">Set up Spotify</button>{% endif %}
+                {% endif %}
+                <p style="font-size:13px;color:var(--sys-label-3)">Requires Spotify Premium</p>
+            </div>
+            <div class="spotify-player" id="spotify-player" style="display:none">
+                <div class="album-art-wrap">
+                    <img id="album-art" class="album-art" src="" alt="">
+                    <div id="album-placeholder" class="album-placeholder"><i class="fas fa-music"></i></div>
+                </div>
+                <div class="track-info">
+                    <div class="track-name" id="track-name">Not Playing</div>
+                    <div class="track-artist" id="track-artist">—</div>
+                    <div class="track-album" id="track-album">—</div>
+                </div>
+                <div class="progress-row">
+                    <span id="prog-current">0:00</span>
+                    <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+                    <span id="prog-total">0:00</span>
+                </div>
+                <div class="controls">
+                    <button class="ctrl-btn" id="btn-shuffle" data-on-click="spotifyAction" data-command="shuffle"><i class="fas fa-shuffle"></i></button>
+                    <button class="ctrl-btn" data-on-click="spotifyAction" data-command="previous"><i class="fas fa-backward-step"></i></button>
+                    <button class="ctrl-btn play-btn" id="btn-play" data-on-click="spotifyAction" data-command="playpause"><i class="fas fa-play" id="play-icon"></i></button>
+                    <button class="ctrl-btn" data-on-click="spotifyAction" data-command="next"><i class="fas fa-forward-step"></i></button>
+                    <button class="ctrl-btn" id="btn-repeat" data-on-click="spotifyAction" data-command="repeat"><i class="fas fa-repeat"></i></button>
+                </div>
+                <div class="volume-row">
+                    <i class="fas fa-volume-low" style="color:var(--sys-label-3)"></i>
+                    <input type="range" id="vol-slider" class="vol-slider" min="0" max="100" value="50" data-on-input="setVolume">
+                    <i class="fas fa-volume-high" style="color:var(--sys-label-3)"></i>
+                    <span class="vol-value" id="vol-value">50%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column -->
+        <div class="media-side">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#30D158,#0D9348)"><i class="fas fa-network-wired"></i></div>
+                    <span>Network I/O</span>
+                </div>
+                <div class="net-items">
+                    <div class="net-item">
+                        <div class="net-icon upload"><i class="fas fa-arrow-up"></i></div>
+                        <div><div class="net-label">Upload</div><div class="net-val" id="net-up">—</div></div>
+                    </div>
+                    <div class="net-item">
+                        <div class="net-icon download"><i class="fas fa-arrow-down"></i></div>
+                        <div><div class="net-label">Download</div><div class="net-val" id="net-down">—</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

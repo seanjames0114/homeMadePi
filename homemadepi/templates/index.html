@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>HomeMade Pi</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+    <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+
+{% include "partials/sidebar.html" %}
+
+<!-- ── Main ─────────────────────────────────────────────────────────────────── -->
+<div class="main" id="main">
+
+    {% include "partials/navbar.html" %}
+
+    <!-- Large Title -->
+    <div class="page-header">
+        <h1 class="page-large-title" id="page-title">Overview</h1>
+    </div>
+
+    {% include "pages/overview.html" %}
+    {% include "pages/media.html" %}
+    {% include "pages/smart-home.html" %}
+    {% include "pages/network.html" %}
+    {% include "pages/planner.html" %}
+    {% include "pages/assistant.html" %}
+    {% include "pages/floor-plan.html" %}
+    {% include "pages/routines.html" %}
+    {% if client_config.isAdmin %}{% include "pages/phone.html" %}{% include "pages/guests.html" %}{% include "pages/insights.html" %}{% include "pages/settings.html" %}{% endif %}
+</div><!-- /main -->
+
+{% include "partials/routine-builder.html" %}
+
+{% include "partials/tab-bar.html" %}
+
+<div class="toasts" id="toasts"></div>
+
+<script type="application/json" id="app-config">{{ client_config | tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/core/tracker.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,14 +1,23 @@
 # HomeMade Pi
 
-A smart home dashboard you can talk to — runs on a Raspberry Pi, opens in any browser on your Wi-Fi.
+The smart home your family can use without asking you. It runs on a Raspberry Pi, opens in any browser on your Wi-Fi, and uses Home Assistant underneath.
 
 ---
 
 ## What it does
 
+- 🔔 **Needs attention** — the home screen shows problems and what to do about them ("Low water · Refill the tank"), not a wall of readings
+- ↩️ **What happened** — who or what changed a device, with one-tap undo
+- 📲 **Phone alerts** — low water, a dead battery, a door left open or a device that dropped off, without opening the dashboard
+- 🌍 **Away from home** — a private, secure address for your own devices; nothing is opened to the internet
+- 🏡 **Home, Away and Night** — one tap sets the whole house
+- 💡 **Routines that suggest themselves** — it notices what you do at the same time most days and offers to do it for you
+- 🖼️ **Wall screen** — an always-on view for a tablet, at `/wall`
+- 🎟️ **Guest passes** — a QR code that gives someone control of chosen rooms until a set time
+- ✋ **AI that asks first** — unlocking, opening, heating changes and restarts wait for you to press Confirm
 - 🏠 **Smart Home control** — lights, switches, thermostat, humidifier, fans, locks, scenes — all from one screen, powered by Home Assistant
 - 🤖 **AI assistant** — chat to control your home ("dim the bedroom lights", "what's the temperature?"), powered by Claude Haiku
-- 🗺️ **Floor plan** — a live SVG map of your apartment with colored device dots; tap to control
+- 🗺️ **Floor plan** — every room in Home Assistant with its devices; drag the rooms to match your real home
 - ⚡ **Routines builder** — create "When / Then" automations (time, sunrise/sunset, device state → action) without opening Home Assistant
 - 🌤️ **Weather** — current conditions, temperature, humidity, wind — no account needed
 - 🛡️ **Ad blocker** — Pi-hole stats and on/off toggle
@@ -47,10 +56,11 @@ graph TD
 | AI chat | Browser → Flask → Claude API → HA REST API (tool calls) → Claude → Browser |
 | Weather | Flask → Open-Meteo (free, coordinates only) |
 | Login | Flask session cookie — password never leaves the Pi |
+| Away from home | Approved phone → Tailscale Funnel (encrypted, unlocked only on the Pi) → Flask |
 | Spotify | Browser → Flask → Spotify OAuth (admin only) |
 | Kasa plugs | Flask → python-kasa → plugs directly on LAN |
 
-The Pi holds all secrets in a `.env` file. The browser never sees your HA token, Claude key, or Spotify credentials.
+You paste your keys on the **Settings** page once, and the Pi keeps them in a `.env` file you never need to open. They are never sent back to a browser.
 
 ---
 
@@ -67,8 +77,7 @@ Test the dashboard on your Mac, Windows PC, or Linux machine before touching the
 
 ```bash
 # 1. Clone the repo
-git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
-  https://github.com/seanjames0114/homeMadePi.git
+git clone https://github.com/seanjames0114/homeMadePi.git
 cd homeMadePi
 
 # 2. Create a virtual environment
@@ -80,25 +89,11 @@ source venv/bin/activate       # Mac / Linux
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Create your config file
-cp .env.example .env
-# Open .env in any text editor — at minimum set ADMIN_PASSWORD
-```
-
-Minimum `.env` to get started:
-```
-ADMIN_PASSWORD=mysecretpassword
-SECRET_KEY=any-random-string-here
-```
-
-```bash
-# 5. Start the server
+# 4. Start the server
 python3 app.py
 ```
 
-Open **http://localhost:5000** in your browser and sign in with the password you set.
-
-> **Tip:** Add `ANTHROPIC_API_KEY` and `HOME_ASSISTANT_URL` / `HA_TOKEN` to unlock the AI chat and smart home controls. Everything else is optional.
+Open **http://localhost:5000** in your browser and choose a password. Then open **Settings** to connect Home Assistant, the AI assistant and anything else you use. Everything is optional.
 
 ---
 
@@ -115,96 +110,50 @@ Open **http://localhost:5000** in your browser and sign in with the password you
 
 ### Set up the Pi (SSH in or use a keyboard)
 
+You need the 64-bit version of Raspberry Pi OS. One command installs Docker, Home Assistant, the dashboard and automatic restarts:
+
 ```bash
-# Update the system
-sudo apt update && sudo apt upgrade -y
-
-# Install git and Python tools (usually pre-installed)
-sudo apt install -y git python3-pip python3-venv
-
-# Clone the repo
-git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
-  https://github.com/seanjames0114/homeMadePi.git
+sudo apt install -y git
+git clone https://github.com/seanjames0114/homeMadePi.git
 cd homeMadePi
-
-# Create a virtual environment and install
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# Configure
-cp .env.example .env
-nano .env
-# Fill in your values, then press Ctrl+X → Y → Enter to save
-
-# Start
-python3 app.py
+bash setup.sh
 ```
 
-Find your Pi's IP address: `hostname -I`
-
-Open **http://YOUR-PI-IP:5000** from any device on your Wi-Fi.
+It asks you to choose a password, then prints two addresses to open. Create your Home Assistant account at the first, and connect it on the **Settings** page of the second. It is safe to run again, for example after `git pull`.
 
 ### Bookmark it as a home-screen app
 
 **iPhone / iPad:** Open the URL in Safari → Share → **Add to Home Screen**  
 **Android:** Chrome → ⋮ menu → **Add to Home Screen**
 
-### Run automatically on boot (recommended)
-
-```bash
-sudo tee /etc/systemd/system/homemadepi.service > /dev/null << EOF
-[Unit]
-Description=HomeMade Pi Dashboard
-After=network.target
-
-[Service]
-User=$USER
-WorkingDirectory=$HOME/homeMadePi
-ExecStart=$HOME/homeMadePi/venv/bin/python3 app.py
-Restart=always
-EnvironmentFile=$HOME/homeMadePi/.env
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-sudo systemctl daemon-reload
-sudo systemctl enable homemadepi
-sudo systemctl start homemadepi
-```
-
 Useful commands:
 ```bash
 sudo systemctl status homemadepi   # check if it's running
-sudo systemctl restart homemadepi  # restart after editing .env
+sudo systemctl restart homemadepi  # restart it
 sudo journalctl -u homemadepi -f   # live logs
 ```
 
 ---
 
-## Configuration (.env reference)
+## Settings
 
-| Variable | Required | Description |
-|---|---|---|
-| `ADMIN_PASSWORD` | **Yes** | Password to sign in as admin (full control) |
-| `GUEST_PASSWORD` | No | Second password for view-only access (can still control Spotify) |
-| `SECRET_KEY` | Recommended | Random string — keeps session cookies valid across restarts. Generate: `python3 -c "import secrets; print(secrets.token_hex(32))"` |
-| `HOME_ASSISTANT_URL` | For smart home | HA URL, e.g. `http://192.168.1.100:8123` or `http://homeassistant.local:8123` |
-| `HA_TOKEN` | For smart home | Long-lived access token from HA (see below) |
-| `ANTHROPIC_API_KEY` | For AI chat | From [console.anthropic.com](https://console.anthropic.com) — costs ~$0.001/conversation |
-| `DASHBOARD_USER` | No | Default display name shown in the AI briefing, e.g. `Sean` |
-| `HUE_BRIDGE_IP` | No | Philips Hue bridge IP for direct control |
-| `HUE_USERNAME` | No | Hue bridge API key (press the bridge button to register) |
-| `SPOTIFY_CLIENT_ID` | No | From [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) |
-| `SPOTIFY_CLIENT_SECRET` | No | From Spotify developer dashboard |
-| `SPOTIFY_REDIRECT_URI` | No | Must match what you set in Spotify — default: `http://localhost:5000/api/spotify/callback` |
-| `PIHOLE_HOST` | No | Pi-hole URL, e.g. `http://pi.hole` or `http://192.168.1.2` |
-| `PIHOLE_API_TOKEN` | No | Pi-hole v6: an app password (Settings → Web interface / API). Pi-hole v5: the API token |
-| `KASA_HOSTS` | No | Comma-separated IPs for Kasa plugs (optional — auto-discovered on LAN) |
-| `KASA_USERNAME` / `KASA_PASSWORD` | No | TP-Link account login — only needed for newer Kasa/Tapo plugs |
-| `ICAL_URL` | No | iCal feed URL for the Planner page |
-| `LATITUDE` / `LONGITUDE` | No | Your location for weather. Defaults to New York (40.71, -74.01) |
+Sign in as admin and open **Settings**. Paste what you have, choose **Save**, and it works right away. Most details are checked before they're saved. You never need to edit a file or restart.
+
+| Setting | What you need |
+|---|---|
+| Home Assistant | Its address and a token (see below) |
+| Weather | Your town. It shows New York until you choose |
+| AI assistant | A key from [console.anthropic.com](https://console.anthropic.com), about $0.001 per conversation |
+| Calendar | The private link to your calendar |
+| Spotify | An app's Client ID and secret. Needs Spotify Premium |
+| Pi-hole | Its address and an app password |
+| Philips Hue, Kasa | Only for homes without Home Assistant |
+| Guest password | Lets people look around and play music, nothing else |
+| Your password | Changing it signs out every other device |
+
+If you'd rather edit settings by hand, copy `.env.example` to `.env`, change it, and restart. `SPOTIFY_REDIRECT_URI` and `INSIGHTS_RETENTION_DAYS` can only be set there; the defaults suit most homes.
+
+**Forgot your password?** On the Pi, delete the `ADMIN_PASSWORD` line from `.env`, restart the dashboard, and choose a new one in the browser at home.
 
 ---
 
@@ -219,14 +168,36 @@ Run HA OS on its own Pi. This is the most reliable setup.
 → [home-assistant.io/installation/raspberrypi](https://www.home-assistant.io/installation/raspberrypi)
 
 **Option B — Docker on the same Pi**  
-Run HA alongside HomeMade Pi on one machine.
+Run HA alongside HomeMade Pi on one machine. This needs 64-bit Raspberry Pi OS; a Pi with 4 GB of RAM is comfortable.
 ```bash
-docker run -d \
+curl -fsSL https://get.docker.com | sudo sh
+
+sudo docker run -d \
   --name homeassistant \
   --restart=unless-stopped \
-  -p 8123:8123 \
+  --privileged \
+  --network=host \
+  -e TZ=America/New_York \
   -v $HOME/ha-config:/config \
+  -v /run/dbus:/run/dbus:ro \
   ghcr.io/home-assistant/home-assistant:stable
+```
+`--network=host` lets HA discover devices, and `/run/dbus` gives it Bluetooth. On the Settings page, its address is `http://localhost:8123`.
+
+Then let the dashboard show and restart the container, and restart it automatically if it freezes:
+```bash
+bash deploy/install-ha-control.sh
+```
+See [Home Assistant status and restarts](#home-assistant-status-and-restarts).
+
+**On a Windows or Mac computer, for testing** — install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then:
+```bash
+docker run -d --name homeassistant --restart=unless-stopped -p 8123:8123 -e TZ=America/New_York -v ha-config:/config ghcr.io/home-assistant/home-assistant:stable
+```
+Automatic discovery and Bluetooth don't work this way, but you can add devices by IP address. To try the dashboard with pretend devices, turn on HA's demo and restart it:
+```bash
+docker exec homeassistant sh -c "echo 'demo:' >> /config/configuration.yaml"
+docker restart homeassistant
 ```
 
 **Option C — VM or mini PC (NUC, etc.)**  
@@ -240,8 +211,7 @@ After install, open `http://YOUR-HA-IP:8123` and complete the setup wizard.
 2. Scroll down to **Security** → **Long-lived access tokens**
 3. Click **Create Token**, name it `HomeMade Pi`
 4. **Copy the token immediately** — you won't see it again
-5. Add to `.env`: `HA_TOKEN=your-token-here`
-6. Add `HOME_ASSISTANT_URL=http://YOUR-HA-IP:8123`
+5. In the dashboard, open **Settings → Home Assistant**, check the address, and paste the token
 
 Test it works:
 ```bash
@@ -251,7 +221,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 
 ### 3. What gets controlled
 
-The dashboard reads every entity in Home Assistant automatically — nothing to configure. Supported domains:
+The dashboard shows one card per device, grouped by the room you set in Home Assistant — nothing to configure. Everything a device reports is shown; these kinds also get their own controls:
 
 | Domain | What it controls |
 |---|---|
@@ -259,6 +229,7 @@ The dashboard reads every entity in Home Assistant automatically — nothing to 
 | `switch` | Smart plugs, outlet switches |
 | `climate` | Thermostats (heat, cool, fan modes, temperature) |
 | `humidifier` | Smart humidifiers (on/off, target humidity) |
+| `number` / `select` | A device's own settings, such as mist level or night light |
 | `fan` | Smart fans (on/off, speed) |
 | `lock` | Smart door locks |
 | `scene` | Pre-configured HA scenes |
@@ -311,10 +282,7 @@ The AI assistant can control your home in plain English and answer questions abo
 
 1. Create a free account at [console.anthropic.com](https://console.anthropic.com)
 2. Go to **API Keys** → **Create new secret key**
-3. Add to `.env`:
-   ```
-   ANTHROPIC_API_KEY=sk-ant-...
-   ```
+3. Paste it in **Settings → AI assistant**
 
 The dashboard uses **Claude Haiku 5.5** — the fastest and cheapest model.  
 Typical cost: ~$0.001 per conversation (essentially free for home use).
@@ -331,7 +299,7 @@ Typical cost: ~$0.001 per conversation (essentially free for home use).
 - Claude remembers the current chat, including what its tools returned. After 10 questions, only the latest 6 are kept, and a line in the chat shows where its memory starts.
 - Each reply shows its tokens and estimated cost, with a running total for the chat. Repeated context is cached, so it is billed at about a tenth of the price.
 - Chats are held in the server's memory only. **Clear chat**, refreshing the page, 12 idle hours or restarting the app all start fresh.
-- Change the limits at "Chat memory" in `app.py`.
+- Change the limits at the top of `homemadepi/services/assistant/memory.py`.
 
 The AI runs an agentic loop — it calls tools one at a time, sees the results, then keeps going until your request is fully handled.
 
@@ -341,16 +309,11 @@ The AI runs an agentic loop — it calls tools one at a time, sees the results, 
 
 Requires a Spotify Premium account.
 
-1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
-2. Click **Create app**, fill in any name
-3. Under **Redirect URIs**, add: `http://YOUR-PI-IP:5000/api/spotify/callback`
-4. Copy **Client ID** and **Client Secret** to `.env`:
-   ```
-   SPOTIFY_CLIENT_ID=your-client-id
-   SPOTIFY_CLIENT_SECRET=your-client-secret
-   SPOTIFY_REDIRECT_URI=http://YOUR-PI-IP:5000/api/spotify/callback
-   ```
-5. Restart the server, go to the **Media** page, click **Connect Spotify** (admin only)
+1. Set up [access away from home](#phone-alerts-and-access-away-from-home) first. Spotify needs a secure `https://` address to send you back to.
+2. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and click **Create app**
+3. Under **Redirect URIs**, add the address shown in **Settings → Spotify**
+4. Copy the **Client ID** and **Client Secret** into **Settings → Spotify**
+5. Go to the **Media** page and click **Connect Spotify** (admin only)
 
 The Spotify connection is saved on the Pi (`data/spotify_token.json`), so once the admin connects, everyone signed in, guests included, can control playback.
 
@@ -366,11 +329,7 @@ curl -sSL https://install.pi-hole.net | bash
 ```
 Follow the prompts. After install, the Pi-hole admin panel is at `http://YOUR-PI-IP/admin`.
 
-**Connect to HomeMade Pi:**
-```
-PIHOLE_HOST=http://localhost        # if Pi-hole is on the same Pi
-PIHOLE_API_TOKEN=your-app-password # v6: Settings → Web interface / API → app password (v5: API token)
-```
+**Connect to HomeMade Pi:** in Pi-hole, create an app password (Settings → Web interface / API; on v5, copy the API token). Paste it in **Settings → Pi-hole**. If Pi-hole is on the same Pi, its address is `http://localhost`.
 
 More info: [pi-hole.net](https://pi-hole.net) — [Install docs](https://docs.pi-hole.net/main/basic-install/)
 
@@ -386,16 +345,66 @@ The Planner page shows upcoming events from any iCal feed.
 
 **iCloud:**
 1. Open Calendar on Mac → right-click a calendar → Share Calendar
-2. Copy the link, change `webcal://` to `https://`
+2. Copy the link
 
 **Outlook:**
 1. Settings → View all Outlook settings → Calendar → Shared calendars
 2. Publish a calendar and copy the ICS link
 
-Add to `.env`:
+Paste the link in **Settings → Calendar**.
+
+---
+
+## Guest passes
+
+Open **Guest Passes** (admin only), choose a name, rooms and how long, and have your guest scan the QR code while on your Wi-Fi. They see only the devices in those rooms and can do nothing else. Locks, garage doors and blinds are left out unless you tick the box. End a pass at any time from the same page.
+
+Anyone who has the link can use it until it ends, so share it like a key.
+
+---
+
+## What happened, and undo
+
+The **What Happened** tile (admin only) lists the last 24 hours: changes made here, by the assistant, by guests, by routines, in the Home Assistant app, or by the device itself. Changes made here can be undone. Names come from the name each person sets on the AI Assistant page, so treat them as labels and not proof.
+
+---
+
+## Phone alerts and access away from home
+
+Run this on the Pi (the installer also offers it), and follow the links it shows:
+
+```bash
+bash deploy/install-remote-access.sh
 ```
-ICAL_URL=https://calendar.google.com/calendar/ical/...
-```
+
+This gives your dashboard a free `https://` address that works on any phone, anywhere. You sign in to [Tailscale](https://tailscale.com) once, on the Pi. Phones need no app, there is no domain to buy, and no router settings change. The new address can take up to 10 minutes to start working.
+
+**To add a phone:**
+
+1. At home, open **Phone & Alerts** on any screen and choose **Approve a phone**.
+2. Scan the QR code with the phone and choose **Approve this device**, then sign in.
+3. On an iPhone, tap **Share → Add to Home Screen**, open it from there, and type the same code once more. Apple only allows alerts that way.
+4. On the phone, open **Phone & Alerts** and turn on alerts.
+
+**How it stays private:** the address can be opened by anyone, but an unapproved device sees only a page asking for a code. Codes are made at home, last 10 minutes, and stop after too many wrong guesses. Approved phones still need the password, and you can remove one at any time. The connection is encrypted all the way to your Pi, so Tailscale can't read it. The address itself is listed publicly, like every `https://` address, so choose a Pi name you don't mind others seeing.
+
+Tailscale calls this feature Funnel. It is in beta, has a speed limit, and is free for personal use.
+
+The Pi checks once a minute, only while a phone is signed up. Problems must last a little while before they alert, each alerts once, and only urgent ones come through at night. Alerts are encrypted on the Pi and delivered by the phone's own service (Apple, Google, Mozilla or Microsoft). To undo remote access: `sudo tailscale funnel reset`.
+
+---
+
+## Home Assistant status and restarts
+
+The **Insights** page (admin only) shows whether Home Assistant is answering, whether it accepts your token, and whether its container is running. There are three ways it gets restarted:
+
+- **Automatically** — a systemd timer checks every minute. After 5 failed checks in a row it restarts the container, at most 3 times in 24 hours. It waits 15 minutes after a start, and never touches a container you stopped yourself. Log: `journalctl -u homemadepi-ha-watch`
+- **Restart button** on Insights
+- **Ask the assistant** — "restart Home Assistant", then press Confirm
+
+`deploy/install-ha-control.sh` sets this up. The dashboard's user may run only two commands as root: the status check and the restart of this one container. Don't add that user to the `docker` group, which amounts to full root access.
+
+To pause the automatic restarts: `sudo systemctl disable --now homemadepi-ha-watch.timer`
 
 ---
 
@@ -403,9 +412,10 @@ ICAL_URL=https://calendar.google.com/calendar/ical/...
 
 Sign in as admin and open **Insights** in the sidebar. It shows page views, clicks, time per page, the health of every connected service, a grouped error log, and AI calls, tokens and estimated cost.
 
-- Data is stored only on this device, in `data/insights.db`, and deleted after 30 days. Set `INSIGHTS_RETENTION_DAYS` in `.env` to change that.
+- Data is stored only on this device, in `data/insights.db`, and deleted after 30 days. Set `INSIGHTS_RETENTION_DAYS` in `.env` to change that, and restart.
+- The activity log lists device actions (and whether Home Assistant confirmed them), connection changes, restarts and sign-ins.
 - Chat messages and typed text are not recorded, and secrets from `.env` are hidden in error messages.
-- AI cost is an estimate based on `AI_PRICES` in `telemetry.py`. Update it if you change the chat model.
+- AI cost is an estimate based on `AI_PRICES` in `homemadepi/telemetry/ai.py`. Update it if you change the chat model.
 - On a phone, open `/#insights` directly.
 
 ---
@@ -414,53 +424,87 @@ Sign in as admin and open **Insights** in the sidebar. It shows page views, clic
 
 ```
 homeMadePi/
-├── app.py                  # Flask backend — all API routes, auth, integrations
-├── templates/
-│   ├── index.html          # Main dashboard (single-page app)
-│   └── login.html          # Login page
-├── static/
-│   ├── css/
-│   │   └── style.css       # Design system — warm earthy light theme
-│   └── js/
-│       └── app.js          # Frontend — navigation, all page logic, AI chat
-├── docs/
-│   └── index.html          # Marketing / info site (GitHub Pages)
-├── data/                   # Runtime JSON — lists, uptime hosts, etc.
-├── requirements.txt
-├── .env.example            # All config variables documented
-└── setup.sh                # Quick-start script
+├── app.py                      # Starts the server
+├── homemadepi/
+│   ├── __init__.py             # create_app(): builds the Flask app
+│   ├── config.py               # Settings, read from .env
+│   ├── server.py               # The web server: one entrance for home, one for outside
+│   ├── auth.py                 # Who gets in: approved devices, admin/guest rules, login throttling
+│   ├── storage.py              # JSON files in data/
+│   ├── routes/                 # Web addresses, one file per area
+│   ├── services/               # Integrations: Home Assistant, Spotify, Pi-hole…
+│   │   └── assistant/          # AI chat: agent loop, tools, memory
+│   ├── telemetry/              # Insights: records, stores and reports usage and errors
+│   ├── templates/              # index.html, plus pages/ and partials/
+│   └── static/
+│       ├── css/                # main.css loads base/, layout/, components/, pages/
+│       └── js/                 # main.js starts core/ and features/
+├── setup.sh                    # Installs everything on a Pi
+├── deploy/                     # Home Assistant restart script and its installer
+├── tests/
+├── docs/                       # Marketing site (GitHub Pages)
+└── data/                       # Saved while running: lists, Spotify token, insights.db
 ```
+
+A request goes from a **route** (checks the input) to a **service** (does the work). Services don't handle web requests, and routes don't call outside services themselves.
+
+To add a feature: write a service, add a blueprint in `routes/` and list it in `routes/__init__.py`, then add a script in `static/js/features/`. For a new page, also add a template in `templates/pages/`, include it in `index.html`, and add it to `PAGES` in `static/js/main.js`.
+
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use fake services, so they never touch your devices, `.env` or saved data.
 
 ### Backend routes
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/` | Main dashboard (login required) |
-| `GET / POST` | `/login` | Login page |
+| `GET` | `/` | The dashboard (login required) |
+| `GET / POST` | `/login` | Sign in |
 | `POST` | `/logout` | Sign out |
-| `GET` | `/api/ha/states` | All Home Assistant entity states |
-| `POST` | `/api/ha/service` | Call any HA service (turn on/off, set value, etc.) |
-| `GET` | `/api/ha/automations` | List HA automations |
-| `POST` | `/api/ha/automation/create` | Create a new automation |
-| `POST` | `/api/ha/automation/toggle` | Enable or disable an automation |
-| `DELETE` | `/api/ha/automation/delete/<id>` | Delete an automation |
-| `GET` | `/api/weather` | Current weather via Open-Meteo |
-| `GET` | `/api/system` | Pi CPU / RAM / disk / temperature |
-| `GET` | `/api/pihole/stats` | Pi-hole query statistics |
-| `POST` | `/api/pihole/toggle` | Enable or disable Pi-hole blocking |
-| `POST` | `/api/telemetry` | Record page views, clicks and browser errors |
-| `DELETE` | `/api/chat/<id>` | Forget a chat |
+| `GET` | `/api/system` | CPU, memory, disk, temperature and network totals |
+| `GET` | `/api/weather?lat=&lon=` | Weather from Open-Meteo |
+| `GET` | `/api/ha/states` | Home Assistant devices |
+| `POST` | `/api/ha/service` | Call any Home Assistant service |
+| `GET` | `/api/ha/status` | Home Assistant and container status (admin only) |
+| `POST` | `/api/ha/restart` | Restart the Home Assistant container (admin only) |
+| `GET` | `/api/history` | What changed in the last 24 hours (admin only) |
+| `POST` | `/api/history/<id>/undo` | Undo a change (admin only) |
+| `GET / POST` | `/api/passes` | List or create guest passes (admin only) |
+| `DELETE` | `/api/passes/<id>` | End a guest pass (admin only) |
+| `GET` | `/pass/<token>` | Sign in with a guest pass |
+| `GET / POST` | `/api/setup/home-assistant` | Find or connect Home Assistant (admin only) |
+| `POST` | `/api/chat/confirm/<id>` | Run an action the assistant asked about |
+| `GET` | `/api/ha/automations` | List automations |
+| `POST` | `/api/ha/automations/create` | Create an automation |
+| `POST` | `/api/ha/automations/toggle` | Turn an automation on or off |
+| `POST` | `/api/ha/automations/delete` | Delete an automation |
+| `POST` | `/api/chat` | Send a message to the AI assistant |
+| `DELETE` | `/api/chat/<chat_id>` | Forget a conversation |
+| `GET` | `/api/spotify/auth` | Start Spotify sign-in (admin only) |
+| `GET` | `/api/spotify/callback` | Finish Spotify sign-in (admin only) |
+| `GET` | `/api/spotify/current` | What is playing |
+| `POST` | `/api/spotify/control` | Play, pause, skip, volume, shuffle, repeat |
+| `GET` | `/api/pihole/status` | Ad blocker statistics |
+| `POST` | `/api/pihole/toggle` | Turn ad blocking on or off |
+| `GET` | `/api/lights/hue` | Hue lights |
+| `PUT` | `/api/lights/hue/<light_id>` | Switch or dim a Hue light |
+| `POST` | `/api/lights/hue/register` | Get a Hue username (press the bridge button first) |
+| `GET` | `/api/plugs` | Find Kasa plugs |
+| `POST` | `/api/plugs/<ip>/toggle` | Switch a Kasa plug |
+| `GET` | `/api/calendar` | Calendar events for the next two weeks |
+| `GET / POST` | `/api/list/<listname>` | Read or add to a list (todo or grocery) |
+| `PATCH / DELETE` | `/api/list/<listname>/<item_id>` | Change or delete an item |
+| `GET` | `/api/network/devices` | Devices on the network |
+| `GET` | `/api/network/uptime` | Check every saved host |
+| `GET / POST` | `/api/network/uptime/hosts` | List or add hosts |
+| `DELETE` | `/api/network/uptime/hosts/<host_id>` | Delete a host |
 | `GET` | `/api/insights?days=1` | Usage and error report (admin only; 1, 7 or 30 days) |
-| `POST` | `/api/chat` | AI chat — agentic tool-use loop |
-| `GET` | `/api/spotify/auth` | Start Spotify OAuth (admin only) |
-| `GET` | `/api/spotify/callback` | Spotify OAuth callback |
-| `GET` | `/api/spotify/status` | Current playback state |
-| `POST` | `/api/spotify/control` | Play, pause, skip, volume |
-| `GET` | `/api/kasa/devices` | Discover Kasa smart plugs on LAN |
-| `POST` | `/api/kasa/control` | Control a Kasa plug |
-| `GET` | `/api/calendar` | Calendar events from iCal feed |
-| `GET / POST / DELETE` | `/api/list/<name>` | Shared lists (todo, groceries, etc.) |
-| `GET / POST / DELETE` | `/api/uptime/hosts` | Uptime monitor hosts |
+| `POST` | `/api/telemetry` | Usage events from the browser |
 
 ### How the AI tool loop works
 
@@ -489,7 +533,7 @@ Claude Haiku 5.5
 
 Available tools: get_devices · control_device · set_light ·
                  set_climate · set_humidifier · run_scene ·
-                 get_sensor · get_weather
+                 get_sensor · get_weather · restart_home_assistant
 ```
 
 ---
@@ -499,14 +543,13 @@ Available tools: get_devices · control_device · set_light ·
 | Problem | Fix |
 |---|---|
 | `Address already in use` | Another process has port 5000. Run: `fuser -k 5000/tcp` then restart |
-| Dashboard redirects to login loop | Make sure `ADMIN_PASSWORD` is set in `.env` and you restarted after editing |
-| HA devices not loading | Verify `HOME_ASSISTANT_URL` and `HA_TOKEN`. Test: `curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-HA-IP:8123/api/` |
-| AI chat says "not configured" | Add `ANTHROPIC_API_KEY` to `.env` and restart |
+| HA devices not loading | Check the address and token in **Settings → Home Assistant**. Test: `curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-HA-IP:8123/api/` |
+| AI chat says "not configured" | Add a key in **Settings → AI assistant** |
 | Icons show as empty squares | Font Awesome loads from a CDN — your Pi needs internet access |
-| Can't reach dashboard from phone | Phone and Pi must be on the same Wi-Fi. Find Pi IP with `hostname -I` |
-| Spotify auth fails | Check `SPOTIFY_REDIRECT_URI` in both `.env` and your Spotify developer dashboard — they must match exactly |
-| Session expires every restart | Set a fixed `SECRET_KEY` in `.env` |
-| Pi-hole stats not loading | Check `PIHOLE_HOST` and `PIHOLE_API_TOKEN`. Test: `curl http://YOUR-PIHOLE/api/stats` |
+| Can't reach dashboard from phone | At home, use the Pi's address (`hostname -I`) on the same Wi-Fi. Away from home, use the `https://` address on **Phone & Alerts** |
+| Phone says it isn't approved | At home, open **Phone & Alerts → Approve a phone** |
+| Spotify auth fails | The Redirect URI in your Spotify app must exactly match the address in **Settings → Spotify** |
+| Pi-hole stats not loading | Check the address and password in **Settings → Pi-hole**. Test: `curl http://YOUR-PIHOLE/api/stats` |
 
 ---
 

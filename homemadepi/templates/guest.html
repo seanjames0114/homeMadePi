@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Welcome · HomeMade Pi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="guest-page">
+<main>
+    <header class="overview-hero">
+        <div>
+            <div class="overview-hero-text">Welcome</div>
+            <div class="overview-hero-name">{{ guest_pass.name }}</div>
+            <div class="overview-hero-sub">Your pass ends <time id="pass-ends" data-ts="{{ guest_pass.expires }}">soon</time></div>
+        </div>
+        <i class="fas fa-key overview-hero-icon"></i>
+    </header>
+    <div class="domain-chips" id="domain-chips"></div>
+    <div id="ha-loading" class="loading"><i class="fas fa-spinner fa-spin"></i><span>Loading devices…</span></div>
+    <div id="device-grid"></div>
+    <form action="{{ url_for('auth.logout') }}" method="post"><button type="submit" class="tile-more">I'm done, sign me out</button></form>
+</main>
+<div class="toasts" id="toasts"></div>
+<script>
+    const ends = document.getElementById('pass-ends');
+    ends.textContent = new Date(ends.dataset.ts * 1000).toLocaleString(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+</script>
+<script type="module" src="{{ url_for('static', filename='js/guest.js') }}"></script>
+</body>
+</html>

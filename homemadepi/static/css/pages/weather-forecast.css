@@ -1,0 +1,33 @@
+/* ── Weather tile ────────────────────────────────────────────────────────────── */
+.wx-now {
+  display:flex; align-items:center; gap:12px;
+  padding:14px; border-radius:var(--radius-md);
+  background:linear-gradient(135deg,var(--orange-soft),var(--amber-soft));
+}
+.wx-now-text { min-width:0; }
+.wx-icon  { font-size:40px; line-height:1; flex-shrink:0; }
+.wx-temp  { font-size:34px; font-weight:800; letter-spacing:-1px; line-height:1; color:var(--sys-label); }
+.wx-desc  { font-size:14px; font-weight:600; color:var(--sys-label); margin-top:5px; }
+.wx-range { font-size:12px; color:var(--sys-label-2); margin-top:2px; }
+
+.wx-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.wx-stat {
+  text-align:center; padding:10px 2px;
+  background:var(--bg-card-2); border:1px solid var(--sys-sep); border-radius:var(--radius-sm);
+}
+.wx-stat i { font-size:13px; color:var(--orange); }
+.wx-stat-value { font-size:14px; font-weight:700; color:var(--sys-label); margin-top:4px; }
+.wx-stat-label { font-size:11px; color:var(--sys-label-2); }
+
+.wx-forecast { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:12px; padding-top:12px; border-top:1px solid var(--sys-sep); }
+.wx-day { text-align:center; font-size:12px; }
+.wx-day-name  { font-weight:600; color:var(--sys-label-2); }
+.wx-day-icon  { font-size:20px; margin:4px 0; }
+.wx-day-temps { font-weight:700; color:var(--sys-label); }
+.wx-day-temps span { font-weight:500; color:var(--sys-label-2); }
+.wx-note { color:var(--sys-label-2); font-size:11px; margin-top:10px; }
+
+/* Two tiles side by side are too narrow for the weather on small screens, so it gets its own row. */
+@media (max-width:767px) {
+  .overview-grid [data-tile="weather"] { grid-column:1 / -1; }
+}

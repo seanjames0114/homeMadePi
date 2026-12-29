@@ -1,0 +1,155 @@
+/* ── AI Chat ─────────────────────────────────────────────────────────────────── */
+.chat-wrap {
+  display:flex; flex-direction:column;
+  height:calc(100vh - var(--navbar-h) - 90px);
+}
+.chat-messages {
+  flex:1; overflow-y:auto; padding:4px 0 12px;
+  display:flex; flex-direction:column; gap:4px;
+}
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--sys-fill-3); border-radius:2px; }
+
+.chat-welcome {
+  display:flex; flex-direction:column; align-items:center;
+  gap:8px; padding:32px 16px 16px; text-align:center;
+}
+.chat-welcome-icon {
+  width:56px; height:56px; border-radius:14px;
+  background:linear-gradient(135deg,#BF5AF2,#5E5CE6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.5rem; color:#fff;
+  box-shadow:0 4px 20px rgba(191,90,242,.3);
+}
+.chat-welcome-title { font-size:1.1rem; font-weight:700; letter-spacing:-.2px; }
+.chat-welcome-sub   { font-size:14px; color:var(--sys-label-2); }
+
+.chat-suggestions {
+  display:flex; flex-wrap:wrap; gap:8px;
+  justify-content:center; padding:8px 0 16px;
+}
+.chat-sug {
+  padding:8px 14px; border-radius:20px;
+  border:1px solid var(--sys-sep); background:var(--sys-bg-elevated);
+  color:var(--sys-label-2); font-size:14px; font-weight:500;
+  transition:all var(--transition); cursor:pointer;
+}
+.chat-sug:hover { color:var(--sys-label); border-color:rgba(255,255,255,.18); background:var(--sys-bg-secondary); }
+
+/* Bubbles */
+.chat-bubble {
+  max-width:75%; padding:10px 14px; border-radius:18px;
+  font-size:15px; line-height:1.45; word-break:break-word;
+}
+.chat-bubble.user {
+  background:var(--grad-orange); color:#fff;
+  align-self:flex-end; border-bottom-right-radius:4px;
+  margin-left:auto;
+}
+.chat-bubble.assistant {
+  background:var(--bg-card); color:var(--sys-label);
+  align-self:flex-start; border-bottom-left-radius:4px;
+}
+
+/* Tool activity chip */
+.chat-tool-chip {
+  align-self:flex-start; display:flex; align-items:center; gap:6px;
+  font-size:12px; color:var(--ios-purple); font-weight:500;
+  background:rgba(191,90,242,.1); padding:4px 10px; border-radius:20px;
+  border:1px solid rgba(191,90,242,.2);
+}
+.chat-tool-chip i { font-size:10px; }
+
+/* Typing indicator */
+.chat-typing {
+  display:flex; gap:5px; align-items:center;
+  background:var(--sys-bg-elevated); align-self:flex-start;
+  padding:12px 16px; border-radius:18px; border-bottom-left-radius:4px;
+}
+.typing-dot {
+  width:8px; height:8px; border-radius:50%;
+  background:var(--sys-label-3);
+  animation:typingPulse 1.3s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay:.2s; }
+.typing-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes typingPulse {
+  0%,60%,100% { opacity:.3; transform:scale(1); }
+  30%          { opacity:1;  transform:scale(1.2); }
+}
+
+/* Input bar */
+.chat-input-bar {
+  display:flex; gap:8px; align-items:center;
+  padding:8px 0 4px; border-top:1px solid var(--sys-sep); flex-shrink:0;
+}
+.chat-input-bar input {
+  flex:1; background:var(--sys-bg-elevated);
+  border:1px solid var(--sys-sep); border-radius:22px;
+  padding:11px 16px; color:var(--sys-label); font-size:16px; outline:none;
+}
+.chat-input-bar input::placeholder { color:var(--sys-label-3); }
+.chat-input-bar input:focus { border-color:rgba(191,90,242,.5); }
+#chat-send {
+  width:38px; height:38px; border-radius:50%; flex-shrink:0;
+  background:var(--grad-orange); color:#fff; font-size:15px;
+  display:flex; align-items:center; justify-content:center;
+  transition:all var(--transition);
+}
+#chat-send:hover   { opacity:.85; }
+#chat-send:disabled { background:var(--sys-fill-3); color:var(--sys-label-3); }
+
+.chat-note   { align-self:flex-start; font-size:11px; color:var(--sys-label-2); padding:0 6px; margin-top:-4px; }
+.chat-status { text-align:center; font-size:12px; color:var(--sys-label-2); padding-top:4px; }
+.chat-forgotten {
+  align-self:stretch; display:flex; align-items:center; gap:10px; margin:8px 0;
+  font-size:12px; color:var(--sys-label-2);
+}
+.chat-forgotten::before, .chat-forgotten::after { content:""; flex:1; border-top:1px solid var(--sys-sep); }
+.chat-footer { text-align:center; padding:2px 0 0; }
+.chat-change-name {
+  font-size:12px; color:var(--sys-label-3); background:none;
+  padding:4px 8px; border-radius:8px;
+}
+.chat-change-name:hover { color:var(--ios-purple); }
+
+/* Name prompt overlay */
+.chat-name-overlay {
+  position:absolute; inset:0; z-index:10;
+  background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center;
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border-radius:inherit;
+}
+.chat-name-card {
+  background:var(--sys-bg-elevated); border-radius:20px;
+  padding:32px 28px; width:min(320px,90%); text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+.chat-name-icon {
+  width:52px; height:52px; border-radius:13px;
+  background:linear-gradient(135deg,#BF5AF2,#5E5CE6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1.4rem; color:#fff; margin-bottom:4px;
+}
+.chat-name-card h3 { margin:0; font-size:1.1rem; font-weight:700; }
+.chat-name-card p  { margin:0; font-size:14px; color:var(--sys-label-2); }
+.chat-name-card input {
+  width:100%; margin-top:8px; padding:11px 14px; border-radius:12px;
+  background:var(--sys-bg-secondary); border:1px solid var(--sys-sep);
+  color:var(--sys-label); font-size:16px; outline:none; text-align:center;
+  box-sizing:border-box;
+}
+.chat-name-card input:focus { border-color:rgba(191,90,242,.5); }
+.chat-name-card button {
+  width:100%; margin-top:4px; padding:13px; border-radius:12px;
+  background:var(--ios-purple); color:#fff; font-size:15px; font-weight:600;
+  transition:background var(--transition);
+}
+.chat-name-card button:hover { background:#a040d0; }
+
+/* Daily briefing card (auto-message) */
+.chat-briefing-label {
+  align-self:center; font-size:11px; color:var(--sys-label-3);
+  letter-spacing:.05em; text-transform:uppercase; margin:8px 0 2px;
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HomeMade Pi — Sign In</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-logo">
+    <div class="login-logo-icon"><i class="fas fa-house-chimney"></i></div>
+    <div class="login-logo-name">HomeMade Pi</div>
+    <div class="login-logo-sub">Your home, your dashboard</div>
+  </div>
+  <div class="login-card">
+    <h2>{% if first_visit %}Choose a password{% else %}Welcome back{% endif %}</h2>
+    <p>{% if first_visit %}You'll use it to sign in to this dashboard on every phone and computer.{% else %}Enter your password to access your home dashboard.{% endif %}</p>
+    {% if error %}
+    <div class="error-msg"><i class="fas fa-circle-exclamation"></i> {{ error }}</div>
+    {% endif %}
+    <form method="post">
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="{% if first_visit %}At least 8 characters{% else %}Enter password{% endif %}" required autofocus autocomplete="{% if first_visit %}new{% else %}current{% endif %}-password">
+      </div>
+      {% if first_visit %}
+      <div class="form-group">
+        <label for="again">Type it again</label>
+        <input type="password" id="again" name="again" required autocomplete="new-password">
+      </div>
+      {% endif %}
+      <button type="submit" class="login-btn">{% if first_visit %}Save and continue{% else %}Sign In{% endif %} &nbsp;<i class="fas fa-arrow-right"></i></button>
+    </form>
+    {% if guest_enabled %}
+    <p class="guest-hint">Guests can enter the <strong>guest password</strong> to browse in view-only mode.</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

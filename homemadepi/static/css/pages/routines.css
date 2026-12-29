@@ -1,0 +1,38 @@
+/* ── Routines ────────────────────────────────────────────────────────────────── */
+.routines-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.routines-count { font-size:15px; color:var(--sys-label-2); }
+.routines-list { display:flex; flex-direction:column; gap:10px; max-width:900px; }
+.routines-loading { padding:24px 0; font-size:15px; text-align:center; color:var(--sys-label-2); }
+.routine-card {
+  display:flex; align-items:center; gap:14px; padding:14px 16px;
+  background:var(--bg-card); border:1px solid var(--sys-sep); border-radius:var(--radius);
+}
+.routine-icon {
+  width:40px; height:40px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  background:var(--green-soft); color:var(--green);
+}
+.routine-icon.off { background:var(--sys-fill); color:var(--sys-label-3); }
+.routine-info { flex:1; min-width:0; overflow-wrap:anywhere; }
+.routine-name { font-size:16px; font-weight:600; }
+.routine-meta { font-size:13px; color:var(--sys-label-2); margin-top:2px; }
+.routine-actions { display:flex; align-items:center; gap:6px; }
+.routine-button { width:40px; height:40px; border-radius:var(--radius-xs); color:var(--sys-label-2); }
+.routine-button:hover { background:var(--sys-fill-2); }
+.routine-delete { color:var(--ios-red); }
+
+/* ── New routine ─────────────────────────────────────────────────────────────── */
+.rb-body h3 { margin:20px 0 10px; font-size:16px; font-weight:700; }
+.rb-body h3:first-child { margin-top:0; }
+.rb-body .domain-chip { min-height:40px; font-size:14px; text-align:left; }
+.rb-body .dev-select { width:100%; min-height:46px; background:var(--bg-2); font-size:16px; }
+.rb-days { margin-top:10px; }
+.rb-body .rb-days .domain-chip { flex:1; justify-content:center; padding:6px 4px; min-width:42px; }
+.rb-fields { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.rb-fields .dev-select { flex:1 1 170px; }
+.rb-level { display:flex; align-items:center; gap:6px; font-size:16px; }
+.rb-level input { width:86px; min-height:46px; padding:8px 10px; border:none; border-radius:var(--radius-xs); background:var(--bg-2); font:inherit; }
+.rb-remove { width:46px; height:46px; color:var(--ios-red); }
+.rb-body > .dev-button { margin-top:10px; min-height:42px; }
+.rb-summary { margin:18px 0 14px; padding:14px; border-radius:var(--radius-sm); background:var(--orange-soft); font-size:16px; font-weight:600; }
+.rb-save { width:100%; min-height:48px; justify-content:center; font-size:16px; }
+.rb-note { padding:20px 0; font-size:15px; color:var(--sys-label-2); }

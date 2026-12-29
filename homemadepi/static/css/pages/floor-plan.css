@@ -1,0 +1,27 @@
+/* ── Floor Plan ─────────────────────────────────────────────────────────────── */
+.fp-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.fp-toolbar p { font-size:15px; color:var(--sys-label-2); }
+
+/* The gaps between rooms show the darker background, so they look like walls. */
+.fp-plan {
+  display:flex; flex-wrap:wrap; gap:5px; padding:5px; max-width:1000px;
+  background:var(--sand); border-radius:var(--radius);
+}
+.fp-room { flex:1 1 min(100%,240px); min-height:130px; padding:14px; background:var(--bg-card); border-radius:var(--radius-sm); }
+.fp-room h2 { font-size:15px; font-weight:700; margin-bottom:10px; }
+.fp-devices { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr)); gap:8px; }
+.fp-device {
+  display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 10px; text-align:left;
+  background:var(--bg-card-2); border:1px solid var(--sys-sep); border-radius:var(--radius-sm);
+}
+.fp-device:hover { background:var(--bg-2); }
+.fp-device .dev-icon { width:36px; height:36px; font-size:15px; }
+.fp-device.on { background:var(--green-soft); border-color:var(--green); }
+.fp-device.on .dev-icon { background:var(--green); color:#fff; }
+.fp-device.offline .dev-icon { opacity:.5; }
+.fp-text { min-width:0; overflow-wrap:anywhere; }
+.fp-text strong, .fp-text small { display:block; }
+.fp-text strong { font-size:15px; font-weight:600; color:var(--sys-label); }
+.fp-text small { font-size:13px; color:var(--sys-label-2); }
+.fp-text .fp-warning { color:var(--ios-red); }
+.fp-message { flex:1; padding:28px 20px; font-size:15px; color:var(--sys-label-2); background:var(--bg-card); border-radius:var(--radius-sm); }

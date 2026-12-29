@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Wall · HomeMade Pi</title>
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body class="wall">
+<main>
+    <header class="wall-top">
+        <div>
+            <time class="wall-time" id="wall-time"></time>
+            <div class="wall-date" id="wall-date"></div>
+        </div>
+        <div class="mode-bar" id="mode-bar" hidden></div>
+    </header>
+    <div id="attention" aria-live="polite" hidden></div>
+    <div class="wall-grid">
+        <section class="card"><h2>Devices</h2><div id="devices-content" class="wall-devices"><p class="his-empty">Connect Home Assistant on the Smart Home page first.</p></div></section>
+        <section class="card"><h2>Weather <button class="hdr-btn" data-on-click="requestLocation" title="Use my location" aria-label="Use my location"><i class="fas fa-location-crosshairs"></i></button></h2><div id="weather-content"></div></section>
+    </div>
+    <a class="wall-exit" href="/">Open the full dashboard</a>
+</main>
+<button class="wall-night" id="wall-night" aria-label="Wake the screen" hidden><time id="wall-night-time"></time></button>
+<div class="toasts" id="toasts"></div>
+<script type="application/json" id="app-config">{{ client_config | tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/wall.js') }}"></script>
+</body>
+</html>

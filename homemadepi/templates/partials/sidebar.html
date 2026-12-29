@@ -1,0 +1,82 @@
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="fab fa-raspberry-pi"></i></div>
+        <div>
+            <div class="brand-text">HomeMade Pi</div>
+            <div class="brand-sub">Dashboard</div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a class="nav-link active" data-page="overview">
+            <div class="nav-icon"><i class="fas fa-gauge-high"></i></div>
+            <span class="nav-label">Overview</span>
+        </a>
+        <a class="nav-link" data-page="media">
+            <div class="nav-icon"><i class="fas fa-music"></i></div>
+            <span class="nav-label">Media</span>
+        </a>
+        <a class="nav-link" data-page="smarthome">
+            <div class="nav-icon"><i class="fas fa-house-chimney"></i></div>
+            <span class="nav-label">Smart Home</span>
+        </a>
+        <a class="nav-link" data-page="network">
+            <div class="nav-icon"><i class="fas fa-wifi"></i></div>
+            <span class="nav-label">Network</span>
+        </a>
+        <a class="nav-link" data-page="planner">
+            <div class="nav-icon"><i class="fas fa-calendar-days"></i></div>
+            <span class="nav-label">Planner</span>
+        </a>
+        <a class="nav-link" data-page="ai">
+            <div class="nav-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+            <span class="nav-label">AI Assistant</span>
+        </a>
+        <a class="nav-link" data-page="floorplan">
+            <div class="nav-icon"><i class="fas fa-map"></i></div>
+            <span class="nav-label">Floor Plan</span>
+        </a>
+        <a class="nav-link" data-page="routines">
+            <div class="nav-icon"><i class="fas fa-bolt"></i></div>
+            <span class="nav-label">Routines</span>
+        </a>
+        {% if client_config.isAdmin %}
+        <a class="nav-link" data-page="phone">
+            <div class="nav-icon"><i class="fas fa-bell"></i></div>
+            <span class="nav-label">Phone &amp; Alerts</span>
+        </a>
+        <a class="nav-link" data-page="guests">
+            <div class="nav-icon"><i class="fas fa-key"></i></div>
+            <span class="nav-label">Guest Passes</span>
+        </a>
+        <a class="nav-link" data-page="insights">
+            <div class="nav-icon"><i class="fas fa-chart-column"></i></div>
+            <span class="nav-label">Insights</span>
+        </a>
+        <a class="nav-link" data-page="settings">
+            <div class="nav-icon"><i class="fas fa-gear"></i></div>
+            <span class="nav-label">Settings</span>
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-footer-status">
+        <div class="sidebar-stat-row">
+            <i class="fas fa-microchip"></i><span>CPU</span>
+            <span class="sidebar-stat-val" id="sidebar-cpu">—</span>
+        </div>
+        <div class="sidebar-stat-row">
+            <i class="fas fa-temperature-half"></i><span>Temp</span>
+            <span class="sidebar-stat-val" id="sidebar-temp">—</span>
+        </div>
+        <div class="sidebar-stat-row">
+            <i class="fas fa-circle" style="color:var(--ios-green);font-size:7px"></i>
+            <span>Online</span>
+        </div>
+        <form action="/logout" method="post" style="margin-top:12px">
+            <button type="submit" class="logout-btn">
+                <i class="fas fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+        </form>
+    </div>
+</aside>

@@ -1,0 +1,27 @@
+<section class="page" id="page-guests">
+    <p class="page-intro">Give a babysitter or visitor control of a few rooms, for as long as you choose. No password or app needed.</p>
+    <div class="pass-layout">
+        <form class="card pass-form" data-on-submit="createPass">
+            <h3>New pass</h3>
+            <label for="pass-name">Who is it for?</label>
+            <input type="text" id="pass-name" maxlength="40" placeholder="e.g. Jamie" autocomplete="off" required>
+            <label>Which rooms?</label>
+            <div class="pass-rooms" id="pass-rooms">Loading rooms…</div>
+            <label for="pass-hours">For how long?</label>
+            <select id="pass-hours">
+                <option value="4">4 hours</option>
+                <option value="24" selected>1 day</option>
+                <option value="72">3 days</option>
+                <option value="168">1 week</option>
+                <option value="720">30 days</option>
+            </select>
+            <label class="pass-room"><input type="checkbox" id="pass-doors"> Can also lock, unlock and open doors in those rooms</label>
+            <button type="submit" class="btn btn-sm">Create pass</button>
+            <div id="pass-result" aria-live="polite"></div>
+        </form>
+        <div class="card">
+            <h3 class="ins-title">Active passes</h3>
+            <div id="pass-list"></div>
+        </div>
+    </div>
+</section>

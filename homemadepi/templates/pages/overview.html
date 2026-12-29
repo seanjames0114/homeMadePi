@@ -1,0 +1,172 @@
+<section class="page active" id="page-overview">
+
+    <!-- Hero greeting banner -->
+    <div class="overview-hero">
+        <div>
+            <div class="overview-hero-text">Good to see you</div>
+            <div class="overview-hero-name" id="overview-greet-name">Home</div>
+            <div class="overview-hero-sub">Your home at a glance</div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px">
+            <i class="fas fa-house-chimney overview-hero-icon"></i>
+            <button class="overview-customize-btn-hero" data-on-click="openTileCustomizer" title="Customize"><i class="fas fa-sliders"></i></button>
+        </div>
+    </div>
+
+    <!-- Home, Away and Night (filled in by modes.js) -->
+    <div class="mode-bar" id="mode-bar" hidden></div>
+
+    <!-- Problems first (filled in by attention.js) -->
+    <div id="attention" aria-live="polite" hidden></div>
+
+    <!-- Stat strip -->
+    <div class="overview-stats">
+        <div class="stat-tile stat-orange">
+            <div class="stat-tile-icon"><i class="fas fa-house-chimney"></i></div>
+            <div class="stat-tile-val" id="stat-devices-on">—</div>
+            <div class="stat-tile-label">Devices On</div>
+        </div>
+        <div class="stat-tile stat-green">
+            <div class="stat-tile-icon"><i class="fas fa-thermometer-half"></i></div>
+            <div class="stat-tile-val" id="stat-temp">—</div>
+            <div class="stat-tile-label">Temperature</div>
+        </div>
+        <div class="stat-tile stat-amber">
+            <div class="stat-tile-icon"><i class="fas fa-droplet"></i></div>
+            <div class="stat-tile-val" id="stat-humidity">—</div>
+            <div class="stat-tile-label">Humidity</div>
+        </div>
+    </div>
+
+    <!-- Section label -->
+    <div class="overview-section-label">YOUR TILES</div>
+
+    <!-- Tile grid -->
+    <div class="overview-grid" id="overview-grid">
+
+        {% if client_config.haConfigured %}
+        <!-- Devices -->
+        <div class="card overview-tile" data-tile="devices">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-green)"><i class="fas fa-house-signal"></i></div>
+                <span class="tile-title">Devices</span>
+                <button class="hdr-btn" data-on-click="showPage" data-target="smarthome" title="All devices"><i class="fas fa-arrow-up-right-from-square"></i></button>
+            </div>
+            <div id="devices-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
+        </div>
+        {% endif %}
+
+        <!-- Weather -->
+        <div class="card overview-tile" data-tile="weather">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-orange)"><i class="fas fa-cloud-sun"></i></div>
+                <span class="tile-title">Weather</span>
+                <button class="hdr-btn" data-on-click="requestLocation"><i class="fas fa-location-crosshairs"></i></button>
+            </div>
+            <div id="weather-content">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Fetching…</span></div>
+            </div>
+        </div>
+
+        {% if client_config.haConfigured and client_config.isAdmin %}
+        <!-- What happened -->
+        <div class="card overview-tile" data-tile="history">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-amber)"><i class="fas fa-clock-rotate-left"></i></div>
+                <span class="tile-title">What Happened</span>
+            </div>
+            <div id="history-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
+        </div>
+        {% endif %}
+
+        <!-- Pi Health (bars, not gauges) -->
+        <div class="card overview-tile" data-tile="system">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-green)"><i class="fas fa-microchip"></i></div>
+                <span class="tile-title">Pi Health</span>
+            </div>
+            <div class="sys-row"><span class="sys-label">CPU</span><div class="sys-bar-wrap"><div class="sys-bar" id="b-cpu" style="width:0%"></div></div><span class="sys-val" id="v-cpu">—</span></div>
+            <div class="sys-row"><span class="sys-label">RAM</span><div class="sys-bar-wrap"><div class="sys-bar sys-bar-green" id="b-ram" style="width:0%"></div></div><span class="sys-val" id="v-ram">—</span></div>
+            <div class="sys-row"><span class="sys-label">Disk</span><div class="sys-bar-wrap"><div class="sys-bar sys-bar-amber" id="b-disk" style="width:0%"></div></div><span class="sys-val" id="v-disk">—</span></div>
+            <div class="sys-temp"><i class="fas fa-thermometer-half"></i> <span id="v-temp">—</span></div>
+        </div>
+
+        <!-- Ad Blocker -->
+        <div class="card overview-tile" data-tile="pihole">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-clay)"><i class="fas fa-shield-halved"></i></div>
+                <span class="tile-title">Ad Blocker</span>
+                <label class="toggle">
+                    <input type="checkbox" id="pihole-toggle" data-on-change="togglePihole">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                </label>
+            </div>
+            <div id="pihole-content"><div class="loading"><i class="fas fa-spinner fa-spin"></i></div></div>
+        </div>
+
+        <!-- Quick Chat (full-row) -->
+        <div class="card overview-tile tile-wide" {% if client_config.aiConfigured %}data-tile="ai-mini-chat"{% else %}hidden{% endif %}>
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-amber)"><i class="fas fa-wand-magic-sparkles"></i></div>
+                <span class="tile-title">Quick Chat</span>
+                <span class="tile-hint">Ask your home anything</span>
+                <button class="hdr-btn" data-on-click="clearMiniChat" title="Clear chat"><i class="fas fa-trash-can"></i></button>
+                <button class="hdr-btn" data-on-click="showPage" data-target="ai" title="Open full chat"><i class="fas fa-arrow-up-right-from-square"></i></button>
+            </div>
+            <div class="mini-chat-messages" id="mini-chat-messages">
+                <div class="mini-chat-hint">Ask anything — control lights, check the weather, set your humidifier…</div>
+            </div>
+            <div class="mini-chat-input-row">
+                <input type="text" id="mini-chat-input" class="mini-chat-input" placeholder="Ask your home assistant…" autocomplete="off">
+                <button id="mini-chat-send" data-on-click="sendMiniChat"><i class="fas fa-arrow-up"></i></button>
+            </div>
+            <div class="chat-status" id="mini-chat-status" aria-live="polite"></div>
+        </div>
+
+        <!-- Quick Links (full-row) -->
+        <div class="card overview-tile tile-wide" data-tile="quick-links">
+            <div class="tile-header">
+                <div class="tile-icon-wrap" style="background:var(--grad-green)"><i class="fas fa-bolt-lightning"></i></div>
+                <span class="tile-title">Quick Links</span>
+            </div>
+            <div class="quick-links-grid">
+                <a class="quick-link" data-on-click="showPage" data-target="smarthome"><i class="fas fa-house-chimney"></i><span>Smart Home</span></a>
+                <a class="quick-link" data-on-click="showPage" data-target="floorplan"><i class="fas fa-map-pin"></i><span>Floor Plan</span></a>
+                <a class="quick-link" data-on-click="showPage" data-target="routines"><i class="fas fa-bolt-lightning"></i><span>Routines</span></a>
+                <a class="quick-link" data-on-click="showPage" data-target="planner"><i class="fas fa-calendar"></i><span>Planner</span></a>
+                <a class="quick-link" href="http://pi.hole/admin" target="_blank"><i class="fas fa-shield-halved"></i><span>Pi-hole</span></a>
+                <a class="quick-link" href="https://open.spotify.com" target="_blank"><i class="fab fa-spotify"></i><span>Spotify</span></a>
+                <a class="quick-link" href="https://github.com" target="_blank"><i class="fab fa-github"></i><span>GitHub</span></a>
+                <a class="quick-link" href="https://calendar.google.com" target="_blank"><i class="fas fa-calendar-days"></i><span>Calendar</span></a>
+            </div>
+        </div>
+
+    </div><!-- /overview-grid -->
+
+    <!-- What each mode does -->
+    <div class="customizer-overlay" id="mode-overlay">
+        <div class="customizer-sheet">
+            <div class="customizer-top">
+                <div class="customizer-title">Home, Away and Night</div>
+                <button class="customizer-done" data-on-click="closeModes">Cancel</button>
+            </div>
+            <div class="rb-body" id="mode-body"></div>
+        </div>
+    </div>
+
+    <!-- Tile Customizer Sheet -->
+    <div class="customizer-overlay" id="customizer-overlay">
+        <div class="customizer-sheet" id="customizer-sheet">
+            <div class="customizer-handle"></div>
+            <div class="customizer-top">
+                <div>
+                    <div class="customizer-title">Customize Overview</div>
+                    <div class="customizer-sub">Drag or use the arrows to move tiles. Switch off the ones you don't need.</div>
+                </div>
+                <button class="customizer-done" data-on-click="closeTileCustomizer">Done</button>
+            </div>
+            <div class="customizer-list" id="customizer-list"></div>
+        </div>
+    </div>
+
+</section>

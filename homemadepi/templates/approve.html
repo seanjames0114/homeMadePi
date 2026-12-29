@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Approve this device</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <h2>{% if code %}Approve this device?{% else %}This device isn't approved yet{% endif %}</h2>
+    <p>{% if code %}It will be able to open the dashboard away from home. You'll still need the password.
+      {% else %}At home, open <strong>Phone &amp; Alerts</strong> on the dashboard, choose <strong>Approve a phone</strong>, and enter the code here.{% endif %}</p>
+    {% if error %}<div class="error-msg" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('devices.approve') }}">
+      <div class="form-group">
+        <label for="code">Code</label>
+        <input type="text" id="code" name="code" value="{{ code }}" placeholder="ABCD-2345" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      </div>
+      <button type="submit" class="login-btn">Approve this device</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

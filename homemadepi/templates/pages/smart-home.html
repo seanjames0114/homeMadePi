@@ -1,0 +1,74 @@
+<section class="page" id="page-smarthome">
+
+    {% if client_config.haConfigured %}
+    <div class="sh-toolbar">
+        <div class="domain-chips" id="domain-chips"></div>
+        <button class="hdr-btn sh-refresh" data-on-click="fetchHADevices" title="Refresh">
+            <i class="fas fa-rotate"></i>
+        </button>
+    </div>
+    <div id="ha-loading" class="loading" style="margin:.5rem 0"><i class="fas fa-spinner fa-spin"></i><span>Loading devices…</span></div>
+    <div id="device-grid"></div>
+
+    {% else %}
+    <div class="ha-setup-card">
+        <div class="ha-setup-icon"><i class="fas fa-house-chimney"></i></div>
+        <h2>Connect Home Assistant</h2>
+        <p>Your lights, plugs, thermostat, locks and sensors will all show up here. It takes about two minutes.</p>
+
+        {% if client_config.isAdmin %}
+        <form class="card pass-form" style="width:100%;text-align:left" data-on-submit="connectHomeAssistant">
+            <label for="connect-url">1. Home Assistant's address</label>
+            <input type="text" id="connect-url" value="http://localhost:8123" autocomplete="off" required>
+            <label>2. Get a token</label>
+            <p style="font-size:14px;color:var(--sys-label-2)"><a id="connect-link" target="_blank" rel="noopener">Open your Home Assistant profile</a>, scroll to <strong>Long-lived access tokens</strong>, choose <strong>Create token</strong>, and copy it.</p>
+            <label for="connect-token">3. Paste it here</label>
+            <input type="password" id="connect-token" autocomplete="off" required>
+            <button type="submit" class="btn btn-sm">Connect</button>
+            <p id="connect-message" aria-live="polite" style="font-size:14px;color:var(--sys-label-2)">Looking for Home Assistant…</p>
+        </form>
+        {% else %}
+        <p>Ask the person who runs this dashboard to connect it.</p>
+        {% endif %}
+
+        <div class="ha-setup-also">
+            <strong>Also works without HA</strong> — direct Hue and Kasa control is still available below.
+        </div>
+
+        <div class="grid grid-2" style="margin-top:1.5rem;width:100%">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#FF9F0A,#E8640C)"><i class="fas fa-lightbulb"></i></div>
+                    <span>Hue (direct)</span>
+                    <button class="hdr-btn" data-on-click="fetchHue"><i class="fas fa-rotate"></i></button>
+                </div>
+                <div id="hue-content">
+                    {% if client_config.hueConfigured %}
+                    <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Loading…</span></div>
+                    {% else %}
+                    <div class="setup-hint"><i class="fas fa-lightbulb"></i><div>
+                        <strong>Not configured</strong>
+                        {% if client_config.isAdmin %}<button class="btn btn-sm" data-on-click="showPage" data-target="settings">Set up Hue</button>{% endif %}
+                    </div></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#0A84FF,#0055CC)"><i class="fas fa-plug"></i></div>
+                    <span>Kasa (direct)</span>
+                    <button class="hdr-btn" data-on-click="fetchPlugs"><i class="fas fa-rotate"></i></button>
+                </div>
+                <div id="plugs-content">
+                    {% if client_config.kasaAvailable %}
+                    <div class="loading"><i class="fas fa-spinner fa-spin"></i><span>Scanning…</span></div>
+                    {% else %}
+                    <div class="setup-hint"><i class="fas fa-plug"></i><div><strong>python-kasa not installed</strong><p>Run <code>pip install python-kasa</code> and restart</p></div></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</section>

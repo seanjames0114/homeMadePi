@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Reports on, restarts and watches the Home Assistant container. Installed as root by
+# install-ha-control.sh, so the dashboard needs no other access to Docker.
+#
+#   homemadepi-ha status    the container's state, as JSON
+#   homemadepi-ha restart   restart it now
+#   homemadepi-ha watch     one check; restarts it after several failures in a row (run by a timer)
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+CONTAINER=homeassistant
+PORT=8123
+STATE_DIR=/var/lib/homemadepi-ha
+STOP_SECS=120          # time to save its data before Docker kills it
+MAX_FAILURES=5         # checks in a row, one a minute
+GRACE_SECS=900         # leave it alone this long after it starts: updates can be slow
+MAX_RESTARTS_PER_DAY=3 # then stop trying, because restarting isn't fixing it
+
+mkdir -p "$STATE_DIR"
+FAILURES="$STATE_DIR/failures"
+RESTARTS="$STATE_DIR/auto-restarts"   # one Unix time per line
+touch "$RESTARTS"
+
+answers() {
+    # Any reply at all means it isn't frozen, even an error page.
+    curl -s -m 10 -o /dev/null "http://127.0.0.1:$PORT/" || curl -sk -m 10 -o /dev/null "https://127.0.0.1:$PORT/"
+}
+
+restart() {
+    exec 9>"$STATE_DIR/lock"
+    flock -n 9 || { echo "A restart is already running" >&2; return 1; }
+    rm -f "$FAILURES"
+    docker restart -t "$STOP_SECS" "$CONTAINER"
+}
+
+status() {
+    local state last
+    state=$(docker inspect --type container \
+        --format '"state":"{{.State.Status}}","started_at":"{{.State.StartedAt}}"' "$CONTAINER") || return 1
+    last=$(tail -n 1 "$RESTARTS")
+    printf '{%s,"last_auto_restart":%s}\n' "$state" "${last:-null}"
+}
+
+watch() {
+    local state started now failures recent
+    # A stopped container was stopped on purpose, or Docker is already bringing it back.
+    state=$(docker inspect --type container --format '{{.State.Status}}' "$CONTAINER" 2>/dev/null) || return 0
+    if [ "$state" != running ] || answers; then rm -f "$FAILURES"; return 0; fi
+
+    now=$(date +%s)
+    started=$(date -d "$(docker inspect --type container --format '{{.State.StartedAt}}' "$CONTAINER")" +%s) || return 1
+    if [ $((now - started)) -lt "$GRACE_SECS" ]; then return 0; fi
+
+    failures=$(( $(cat "$FAILURES" 2>/dev/null || echo 0) + 1 ))
+    echo "$failures" > "$FAILURES"
+    echo "Home Assistant is not answering ($failures of $MAX_FAILURES)"
+    if [ "$failures" -lt "$MAX_FAILURES" ]; then return 0; fi
+
+    recent=$(awk -v since=$((now - 86400)) '$1 > since' "$RESTARTS" | wc -l)
+    if [ "$recent" -ge "$MAX_RESTARTS_PER_DAY" ]; then
+        echo "Already restarted $recent times in 24 hours, so leaving it alone"
+        return 0
+    fi
+    echo "Restarting it"
+    restart && echo "$now" >> "$RESTARTS"
+}
+
+case "${1:-}" in
+    status|restart|watch) "$1" ;;
+    *) echo "Usage: homemadepi-ha status|restart|watch" >&2; exit 2 ;;
+esac

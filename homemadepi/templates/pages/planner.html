@@ -1,0 +1,40 @@
+<section class="page" id="page-planner">
+    <div class="grid grid-planner">
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon" style="background:linear-gradient(135deg,#64D2FF,#0A84FF)"><i class="fas fa-calendar-days"></i></div>
+                <span>Upcoming Events</span>
+            </div>
+            <div id="calendar-content">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i></div>
+            </div>
+        </div>
+
+        <div class="lists-col">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#BF5AF2,#7B2FBE)"><i class="fas fa-check-square"></i></div>
+                    <span>To-Do</span>
+                </div>
+                <div id="todo-list" class="list-items"></div>
+                <form class="add-row" data-on-submit="addListItem" data-list="todo">
+                    <input type="text" id="todo-input" placeholder="Add task…">
+                    <button type="submit" class="btn btn-sm"><i class="fas fa-plus"></i></button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-header-icon" style="background:linear-gradient(135deg,#30D158,#0D9348)"><i class="fas fa-basket-shopping"></i></div>
+                    <span>Groceries</span>
+                </div>
+                <div id="grocery-list" class="list-items"></div>
+                <form class="add-row" data-on-submit="addListItem" data-list="grocery">
+                    <input type="text" id="grocery-input" placeholder="Add item…">
+                    <button type="submit" class="btn btn-sm"><i class="fas fa-plus"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

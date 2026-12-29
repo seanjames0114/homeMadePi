@@ -1,0 +1,27 @@
+/* The Settings page: one row per thing to connect. Tapping a row opens its form. */
+.settings-list { display:grid; gap:10px; max-width:720px; }
+.settings-group { background:var(--bg-card); border:1px solid var(--sys-sep); border-radius:var(--radius-md); }
+.settings-group summary { display:flex; align-items:center; gap:14px; min-height:64px; padding:10px 16px; cursor:pointer; list-style:none; }
+.settings-group summary::-webkit-details-marker { display:none; }
+.settings-group summary > i { width:24px; text-align:center; font-size:18px; color:var(--clay); }
+.settings-group summary > span:first-of-type { flex:1; min-width:0; }
+.settings-group summary strong, .settings-group summary small { display:block; }
+.settings-group summary strong { font-size:16px; font-weight:600; }
+.settings-group summary small { font-size:14px; color:var(--sys-label-2); }
+.settings-status { flex-shrink:0; font-size:14px; color:var(--sys-label-2); }
+.settings-status.ready { color:var(--green); font-weight:600; }
+.settings-body { padding:4px 16px 18px; }
+.settings-body p, .settings-body li { font-size:15px; line-height:1.45; color:var(--sys-label-2); }
+.settings-body ol { padding-left:20px; }
+.settings-body li { margin-bottom:6px; }
+.settings-body a { color:var(--clay); }
+.settings-body input[type=text], .settings-body input[type=password] { background:var(--bg-card); }
+.settings-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:6px; }
+.settings-body .settings-buttons .btn { margin:0; }
+.settings-message:empty { display:none; }
+.settings-body .settings-message { color:var(--sys-label); }
+
+/* Approving a phone, on the Phone & Alerts page */
+.approve-code { margin:14px 0; text-align:center; }
+.approve-code svg { display:block; width:min(100%,220px); height:auto; margin:0 auto 10px; border-radius:var(--radius-xs); }
+.approve-code strong { display:block; font-size:28px; letter-spacing:2px; color:var(--sys-label); }

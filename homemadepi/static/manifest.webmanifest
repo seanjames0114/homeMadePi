@@ -1,0 +1,14 @@
+{
+  "name": "HomeMade Pi",
+  "short_name": "Home",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F0EA",
+  "theme_color": "#F5F0EA",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

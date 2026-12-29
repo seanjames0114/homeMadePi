@@ -1,0 +1,30 @@
+<nav class="tab-bar" id="tab-bar">
+    <div class="tab-bar-inner">
+        <button class="tab-item active" data-page="overview">
+            <i class="fas fa-gauge-high"></i><span>Overview</span>
+        </button>
+        <button class="tab-item" data-page="smarthome">
+            <i class="fas fa-house-chimney"></i><span>Home</span>
+        </button>
+        <button class="tab-item" data-page="ai">
+            <i class="fas fa-wand-magic-sparkles"></i><span>AI</span>
+        </button>
+        <button class="tab-item" data-page="planner">
+            <i class="fas fa-calendar-days"></i><span>Planner</span>
+        </button>
+        <button class="tab-item" id="tab-more" data-on-click="openMore">
+            <i class="fas fa-ellipsis"></i><span>More</span>
+        </button>
+    </div>
+</nav>
+
+<div class="customizer-overlay" id="more-overlay">
+    <div class="customizer-sheet">
+        <div class="customizer-top">
+            <div class="customizer-title">All pages</div>
+            <button class="customizer-done" data-on-click="closeMore">Close</button>
+        </div>
+        <div class="more-list" id="more-list"></div>
+        <form action="/logout" method="post"><button type="submit" class="tile-more">Sign out</button></form>
+    </div>
+</div>

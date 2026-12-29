@@ -1,0 +1,48 @@
+<section class="page" id="page-ai">
+    {% if client_config.aiConfigured %}
+    <!-- Name prompt shown once per browser if no name stored -->
+    <div class="chat-name-overlay" id="chat-name-overlay" style="display:none">
+        <div class="chat-name-card">
+            <div class="chat-name-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+            <h3>What's your name?</h3>
+            <p>So the AI can greet you personally</p>
+            <input type="text" id="chat-name-input" placeholder="Your first name" maxlength="40" autocomplete="given-name">
+            <button id="chat-name-save" data-on-click="saveChatName">Start chatting</button>
+        </div>
+    </div>
+    <div class="chat-wrap">
+        <div class="chat-messages" id="chat-messages">
+            <div class="chat-welcome">
+                <div class="chat-welcome-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+                <div class="chat-welcome-title">AI Home Assistant</div>
+                <div class="chat-welcome-sub">Control devices with natural language</div>
+            </div>
+            <div class="chat-suggestions" id="chat-suggestions">
+                <button class="chat-sug" data-on-click="useSuggestion">Turn off all lights</button>
+                <button class="chat-sug" data-on-click="useSuggestion">Set humidifier to 55%</button>
+                <button class="chat-sug" data-on-click="useSuggestion">What's the temperature outside?</button>
+                <button class="chat-sug" data-on-click="useSuggestion">Activate bedtime scene</button>
+                <button class="chat-sug" data-on-click="useSuggestion">Dim the living room lights to 30%</button>
+                <button class="chat-sug" data-on-click="useSuggestion">What's the air quality in my apartment?</button>
+            </div>
+        </div>
+        <div class="chat-input-bar">
+            <input type="text" id="chat-input" placeholder="Ask me to control your home…" autocomplete="off">
+            <button id="chat-send" data-on-click="sendChat"><i class="fas fa-arrow-up"></i></button>
+        </div>
+        <div class="chat-status" id="chat-status" aria-live="polite"></div>
+        <div class="chat-footer">
+            <button class="chat-change-name" id="chat-change-name" data-on-click="showChangeName"></button>
+            <button class="chat-change-name" data-on-click="clearChat"><i class="fas fa-trash-can"></i> Clear chat</button>
+        </div>
+    </div>
+    {% else %}
+    <div class="ha-setup-card">
+        <div class="ha-setup-icon" style="background:rgba(191,90,242,.12);color:var(--ios-purple)"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <h2>Set up AI Assistant</h2>
+        <p>Add a Claude API key to enable natural language control of your smart home — ask it to turn off lights, set your humidifier, check sensors, and more.</p>
+        {% if client_config.isAdmin %}<button class="btn btn-sm" data-on-click="showPage" data-target="settings">Set it up</button>{% endif %}
+        <div class="ha-setup-also">Uses <strong>Claude Haiku</strong> (~$0.001 per conversation — extremely cheap)</div>
+    </div>
+    {% endif %}
+</section>

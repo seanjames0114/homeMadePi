@@ -1,7 +1,10 @@
 flask>=3.0.0
+waitress>=3.0.1
 requests>=2.31.0
 psutil>=5.9.0
 python-dotenv>=1.0.0
 icalendar>=5.0.0
 python-kasa>=0.7.0
 anthropic>=1.0.0
+segno>=1.6.0
+pywebpush>=2.0.0

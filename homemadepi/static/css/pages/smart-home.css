@@ -1,0 +1,79 @@
+/* ── Smart Home ──────────────────────────────────────────────────────────────── */
+.sh-toolbar { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+
+.domain-chips { display:flex; flex-wrap:wrap; gap:6px; flex:1; }
+.domain-chip {
+  display:flex; align-items:center; gap:5px;
+  padding:6px 14px; border-radius:20px;
+  font-size:13px; font-weight:500; color:var(--sys-label-2);
+  background:var(--sys-bg-elevated); border:1px solid var(--sys-sep);
+  transition:all var(--transition); cursor:pointer;
+}
+.domain-chip:hover { color:var(--sys-label); border-color:var(--orange); }
+.domain-chip.active { background:var(--orange-soft); color:var(--orange); border-color:rgba(196,120,74,.35); }
+.domain-chip i { font-size:11px; }
+
+/* HA setup card */
+.ha-setup-card {
+  max-width:560px; margin:2rem auto; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:16px;
+}
+.ha-setup-icon {
+  width:72px; height:72px; border-radius:18px;
+  background:rgba(100,210,255,.12); color:var(--ios-teal);
+  display:flex; align-items:center; justify-content:center; font-size:2rem;
+}
+.ha-setup-card h2  { font-size:1.4rem; font-weight:700; letter-spacing:-.3px; }
+.ha-setup-card > p { font-size:15px; color:var(--sys-label-2); line-height:1.6; }
+.ha-setup-steps { width:100%; display:flex; flex-direction:column; gap:8px; text-align:left; }
+.ha-step {
+  display:flex; align-items:flex-start; gap:12px;
+  padding:12px 14px; background:var(--sys-bg-elevated);
+  border-radius:var(--radius-sm);
+  font-size:14px; color:var(--sys-label-2); line-height:1.6;
+}
+.ha-step strong { color:var(--sys-label); }
+.ha-step-num {
+  min-width:26px; height:26px; border-radius:50%;
+  background:rgba(100,210,255,.15); color:var(--ios-teal);
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:700; flex-shrink:0;
+}
+.ha-setup-also {
+  font-size:13px; color:var(--sys-label-3);
+  padding:8px 14px; border-radius:var(--radius-sm);
+  border:1px dashed var(--sys-sep); width:100%;
+}
+
+/* ── Light items (Hue fallback) ──────────────────────────────────────────────── */
+.light-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 0; border-bottom:1px solid var(--sys-sep);
+}
+.light-item:last-child { border-bottom:none; }
+.light-bulb {
+  width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:15px;
+  flex-shrink:0; transition:all var(--transition);
+}
+.light-bulb.on  { background:rgba(255,159,10,.2); color:var(--ios-orange); }
+.light-bulb.off { background:var(--sys-fill-3);   color:var(--sys-label-3); }
+.light-name { flex:1; font-size:15px; }
+.light-controls { display:flex; align-items:center; gap:8px; }
+.brightness-slider { width:80px; accent-color:var(--ios-orange); cursor:pointer; }
+
+/* Plug items */
+.plug-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 0; border-bottom:1px solid var(--sys-sep);
+}
+.plug-item:last-child { border-bottom:none; }
+.plug-icon {
+  width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:14px;
+  flex-shrink:0; transition:all var(--transition);
+}
+.plug-icon.on  { background:rgba(10,132,255,.2); color:var(--ios-blue); }
+.plug-icon.off { background:var(--sys-fill-3);   color:var(--sys-label-3); }
+.plug-name { flex:1; font-size:15px; }
+.plug-info { font-size:12px; color:var(--sys-label-2); margin-top:1px; }

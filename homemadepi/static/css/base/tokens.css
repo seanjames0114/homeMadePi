@@ -1,0 +1,85 @@
+/* ── Design System — Earthy Warm Light ───────────────────────────────────────── */
+:root {
+  /* Light warm backgrounds */
+  --bg:            #F5F0EA;
+  --bg-2:          #EEE8DF;
+  --bg-elevated:   #FFFFFF;
+  --bg-card:       #FFFFFF;
+  --bg-card-2:     #FAF7F3;
+
+  /* Sys- compat */
+  --sys-bg:           #F5F0EA;
+  --sys-bg-elevated:  #FFFFFF;
+  --sys-bg-secondary: #EEE8DF;
+  --sys-bg-tertiary:  #FAF7F3;
+
+  /* Earthy color palette */
+  --orange:        #C47845;
+  --orange-soft:   rgba(196,120,69,.12);
+  --orange-glow:   rgba(196,120,69,.25);
+  --green:         #5E9B6E;
+  --green-soft:    rgba(94,155,110,.12);
+  --amber:         #B8905A;
+  --amber-soft:    rgba(184,144,90,.12);
+  --clay:          #A05A42;
+  --clay-soft:     rgba(160,90,66,.1);
+  --sand:          #D4B896;
+
+  /* iOS compat */
+  --ios-blue:   #5E9B6E;
+  --ios-green:  #5E9B6E;
+  --ios-orange: #C47845;
+  --ios-red:    #C4504A;
+  --ios-purple: #9B7AB0;
+  --ios-teal:   #5E9B6E;
+  --ios-indigo: #7878B0;
+  --ios-pink:   #C478A0;
+  --ios-yellow: #C4A844;
+  --ios-mint:   #5E9B6E;
+  --ios-card:   var(--bg-card);
+  --ios-fill:   var(--sys-fill);
+  --ios-fill2:  var(--sys-fill-2);
+  --ios-separator: var(--sys-sep);
+  --ios-text:   var(--sys-label);
+  --ios-text-secondary: var(--sys-label-2);
+  --bg-secondary: var(--bg-2);
+  --red:        var(--ios-red);
+  --muted:      var(--sys-label-2);
+  --subtle:     var(--sys-label-2);
+
+  /* Text — dark on light */
+  --sys-label:   #1A1310;
+  --sys-label-2: #6B5D52;
+  --sys-label-3: #9A8A7E;
+  --sys-label-4: #C8BDB6;
+
+  /* Fills / Separators */
+  --sys-sep:        #E0D6CC;
+  --sys-sep-opaque: #E0D6CC;
+  --sys-fill:   rgba(0,0,0,.04);
+  --sys-fill-2: rgba(0,0,0,.07);
+  --sys-fill-3: rgba(0,0,0,.10);
+  --sys-fill-4: rgba(0,0,0,.14);
+
+  /* Gradients */
+  --grad-orange: linear-gradient(135deg,#C47845,#9A5230);
+  --grad-green:  linear-gradient(135deg,#5E9B6E,#3D7050);
+  --grad-amber:  linear-gradient(135deg,#B8905A,#8A6835);
+  --grad-clay:   linear-gradient(135deg,#A05A42,#7A3A28);
+  --grad-warm:   linear-gradient(135deg,rgba(196,120,69,.06),rgba(94,155,110,.04));
+
+  /* Structure */
+  --sidebar-w: 260px;
+  --navbar-h:  52px;
+  --tabbar-pad: max(8px, env(safe-area-inset-bottom, 0px)); /* clears the iPhone home indicator */
+  --tabbar-h:  calc(55px + var(--tabbar-pad));
+  --radius:    16px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --transition:.22s cubic-bezier(.25,.1,.25,1);
+  --shadow:    0 2px 16px rgba(100,70,50,.1);
+  --font: -apple-system,"SF Pro Display","Segoe UI",Helvetica,Arial,sans-serif;
+}

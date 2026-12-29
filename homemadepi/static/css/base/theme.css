@@ -1,0 +1,94 @@
+/* ── Light theme overrides ───────────────────────────────────────────────────── */
+
+/* Stat tiles — solid gradient backgrounds */
+.stat-tile {
+  border-radius:var(--radius-md);
+  border:none !important;
+  padding:16px;
+}
+.stat-orange {
+  background:var(--grad-orange) !important;
+  border-left:none !important;
+}
+.stat-green {
+  background:var(--grad-green) !important;
+  border-left:none !important;
+}
+.stat-amber {
+  background:var(--grad-amber) !important;
+  border-left:none !important;
+}
+.stat-orange .stat-tile-val, .stat-orange .stat-tile-label, .stat-orange .stat-tile-icon,
+.stat-green  .stat-tile-val, .stat-green  .stat-tile-label, .stat-green  .stat-tile-icon,
+.stat-amber  .stat-tile-val, .stat-amber  .stat-tile-label, .stat-amber  .stat-tile-icon {
+  color:rgba(255,255,255,.95);
+}
+
+/* Overview hero gradient banner */
+.overview-hero {
+  background:var(--grad-orange);
+  border-radius:var(--radius-xl);
+  padding:20px 20px;
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  box-shadow:0 6px 24px rgba(196,120,69,.3);
+}
+.overview-hero-text { color:rgba(255,255,255,.8); font-size:12px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; }
+.overview-hero-name { color:#fff; font-size:26px; font-weight:800; letter-spacing:-.4px; line-height:1.1; }
+.overview-hero-sub  { color:rgba(255,255,255,.75); font-size:13px; margin-top:3px; }
+.overview-hero-icon { font-size:2.5rem; color:rgba(255,255,255,.25); }
+.overview-customize-btn-hero {
+  width:36px; height:36px; border-radius:50%;
+  background:rgba(255,255,255,.2);
+  color:#fff; font-size:15px; border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  align-self:flex-start; margin-top:2px;
+  transition:background var(--transition);
+}
+.overview-customize-btn-hero:hover { background:rgba(255,255,255,.3); }
+
+/* Chat bubbles */
+.chat-bubble.user { background:var(--grad-orange); color:#fff; }
+.chat-bubble.assistant {
+  background:var(--bg-card);
+  border:1px solid var(--sys-sep);
+  color:var(--sys-label);
+}
+#chat-send { background:var(--grad-orange); }
+.chat-input-bar { background:var(--bg-card); border:1px solid var(--sys-sep); }
+#chat-input { color:var(--sys-label); }
+#chat-input::placeholder { color:var(--sys-label-3); }
+
+/* Mini chat */
+.mini-chat-input { color:var(--sys-label); }
+.mini-chat-input::placeholder { color:var(--sys-label-3); }
+.mini-chat-send { background:var(--grad-orange); }
+.mini-chat-input-row { background:var(--bg-card-2); border:1px solid var(--sys-sep); }
+
+/* Buttons */
+.customizer-done-btn { background:var(--grad-orange); }
+
+/* Toggles */
+input:checked + .toggle-track { background:var(--green); }
+.toggle-track { background:var(--sys-sep); }
+
+/* Customizer sheet */
+.customizer-sheet { background:var(--bg-card); }
+.customizer-handle { background:var(--sys-sep); }
+
+
+/* Input / select */
+input[type=text], input[type=number], input[type=time], select {
+  background:var(--bg-2);
+  color:var(--sys-label);
+  border-color:var(--sys-sep);
+}
+input[type=text]:focus, input[type=number]:focus, input[type=time]:focus, select:focus {
+  border-color:var(--orange);
+}
+
+/* Quick links */
+.quick-link { background:var(--bg-card-2); border:1px solid var(--sys-sep); color:var(--sys-label-2); }
+.quick-link:hover { background:var(--orange-soft); border-color:var(--orange); }

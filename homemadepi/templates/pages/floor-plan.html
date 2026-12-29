@@ -1,0 +1,26 @@
+<section class="page" id="page-floorplan">
+    {% if client_config.haConfigured %}
+    <div class="fp-toolbar">
+        <p id="fp-hint">Tap a device to control it.</p>
+        <div class="fp-tools" id="fp-tools"></div>
+    </div>
+    <div class="fp-plan" id="floor-plan"><p class="fp-message">Loading your rooms…</p></div>
+    {% else %}
+    <div class="ha-setup-card">
+        <div class="ha-setup-icon"><i class="fas fa-map"></i></div>
+        <h2>Connect Home Assistant</h2>
+        <p>Your rooms and their devices will show up here.</p>
+        {% include "partials/ha-setup-steps.html" %}
+    </div>
+    {% endif %}
+</section>
+
+<div class="customizer-overlay" id="fp-overlay">
+    <div class="customizer-sheet">
+        <div class="customizer-top">
+            <div class="customizer-title" id="fp-name"></div>
+            <button class="customizer-done" data-on-click="closeFloorDevice">Done</button>
+        </div>
+        <div id="fp-details"></div>
+    </div>
+</div>

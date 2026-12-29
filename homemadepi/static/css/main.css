@@ -1,0 +1,25 @@
+/* Loads every stylesheet. The order matters: later files override earlier ones. */
+@import url("base/tokens.css");  /* Colours, sizes and fonts used everywhere */
+@import url("base/reset.css");  /* Browser defaults */
+@import url("layout/shell.css");  /* Sidebar, top bar and pages */
+@import url("components/common.css");  /* Cards, grids, buttons and toggles */
+@import url("layout/tab-bar.css");  /* Bottom tab bar on phones */
+@import url("pages/tiles.css");  /* Contents of the Overview tiles */
+@import url("pages/media.css");
+@import url("pages/smart-home.css");
+@import url("pages/devices.css");  /* Device cards */
+@import url("pages/network.css");
+@import url("pages/planner.css");
+@import url("pages/tile-customizer.css");  /* Tile grid, customizer sheet and mini chat */
+@import url("pages/assistant.css");
+@import url("components/toasts.css");
+@import url("pages/floor-plan.css");
+@import url("pages/routines.css");
+@import url("pages/overview.css");
+@import url("layout/responsive.css");  /* Smaller screens */
+@import url("base/theme.css");  /* Light theme, applied over the rules above */
+@import url("pages/weather-forecast.css");  /* The Weather tile */
+@import url("pages/insights.css");
+@import url("pages/whole-home.css");  /* Modes, arranged floor plan, alerts and the wall screen */
+@import url("pages/settings.css");
+@import url("pages/home-screen.css");  /* Attention, devices, history, More menu and guest passes */
