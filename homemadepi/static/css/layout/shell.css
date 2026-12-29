@@ -54,6 +54,7 @@ body { display:flex; }
 .nav-link[data-page="routines"]  .nav-icon { background:var(--grad-orange); }
 .nav-link[data-page="phone"]     .nav-icon { background:var(--grad-green); }
 .nav-link[data-page="guests"]    .nav-icon { background:var(--grad-amber); }
+.nav-link[data-page="settings"]  .nav-icon { background:linear-gradient(135deg,#A0624A,#7A4232); }
 .nav-label { letter-spacing:-.1px; }
 
 .sidebar-footer-status {

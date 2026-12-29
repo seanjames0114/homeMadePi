@@ -59,8 +59,8 @@ pre{margin:0 0 14px;background:#2b0312;color:#ffeaf0;padding:20px;border-radius:
 <nav><b>HomeMade Pi</b><a href="#product">Product</a><a class="k" href="#architecture">Architecture</a><a href="#status">Status</a><a class="k" href="#install">Install</a></nav>
 <div class="hero"><div class="copy">
 <h1>Your house, on speaking terms</h1>
-<p>HomeMade Pi is a smart home dashboard you can talk to. It runs on a Raspberry Pi in your own home and opens in any browser on your Wi-Fi.</p>
-<div class="row"><a class="btn" href="#install">Build one</a><a class="btn ghost" href="https://github.com/seanjames0114/homeMadePi/tree/claude/home-assistant-raspberry-pi-qfSP7">See the code</a></div></div>
+<p>HomeMade Pi is a smart home dashboard you can talk to. It runs on a Raspberry Pi in your own home and opens in any browser, at home or away.</p>
+<div class="row"><a class="btn" href="#install">Build one</a><a class="btn ghost" href="https://github.com/seanjames0114/homeMadePi">See the code</a></div></div>
 <svg id="house" viewBox="0 0 760 560" role="group" aria-label="A cutaway house. Press a room to switch its light.">
 <circle cx="655" cy="82" r="42" fill="#ffd7df"/><circle cx="638" cy="72" r="38" fill="#b9134a"/>
 <path d="M0 560V430Q90 370 190 425T420 400T620 420T760 385V560Z" fill="#8f0d38"/>
@@ -76,8 +76,8 @@ pre{margin:0 0 14px;background:#2b0312;color:#ffeaf0;padding:20px;border-radius:
 
 <main>
 <section class="band bg" id="product"><div class="in">
-<div class="shot"><div><h2>Ask once. It handles the switches.</h2><p>Say “movie night please” and the assistant finds your devices, sets the scene, dims the lamp and turns off the kitchen. Each action shows up in the chat, so you can see what it did.</p><p>Open it in the morning and it reads your sensors for a short briefing. Everyone in the house can set their own name on their own device.</p></div><figure><img src="assistant.webp" width="1770" height="1140" alt="The assistant screen: a briefing on temperature and the front door, then three actions carried out for a movie night request"></figure></div>
-<div class="shot"><div><h2>Or just tap the thing.</h2><p>Lights, switches, climate, fans, locks, media players, scenes and sensors land on one screen, grouped and filterable. Brightness and temperature are right on the card.</p><p>It reads the devices you already have in Home Assistant, so there is nothing to pair again.</p></div><figure><img src="devices.webp" width="1770" height="1140" alt="The Smart Home screen with light, switch and thermostat cards"></figure></div>
+<div class="shot"><div><h2>Ask once. It handles the switches.</h2><p>Say “movie night please” and the assistant finds your devices, sets the scene, dims the lamp and turns off the kitchen. Each action shows up in the chat, so you can see what it did.</p><p>It asks before it unlocks a door, opens a garage or changes the heating. Everyone in the house can set their own name on their own device.</p></div><figure><img src="assistant.webp" width="1770" height="1140" alt="The assistant screen: a daily briefing, then three actions carried out for a movie night request"></figure></div>
+<div class="shot"><div><h2>Or just tap the thing.</h2><p>Lights, switches, climate, fans, locks, media players, scenes and sensors land on one screen, grouped by room. Brightness and temperature are right on the card.</p><p>It reads the devices you already have in Home Assistant, so there is nothing to pair again.</p></div><figure><img src="devices.webp" width="1770" height="1140" alt="The Smart Home screen with light, plug and lock cards, grouped by room"></figure></div>
 <p class="note" style="margin-top:44px">Real screenshots of the app, running against a sample house with scripted assistant replies.</p>
 </div></section>
 
@@ -87,23 +87,19 @@ pre{margin:0 0 14px;background:#2b0312;color:#ffeaf0;padding:20px;border-radius:
 </div></section>
 
 <section class="band deep"><div class="in two">
-<div><h2>What stays home</h2><ul class="list"><li><b>The dashboard</b>Served from the Pi, to devices on your network.</li><li><b>Your keys</b>Kept in a <code>.env</code> file on the Pi. The browser never gets the Home Assistant token or the Claude key.</li><li><b>Tapped controls</b>A tap goes from the Pi to Home Assistant. No AI involved.</li><li><b>Accounts</b>There are none to create with us, because there is no HomeMade Pi cloud.</li></ul></div>
-<div><h2>What goes out</h2><ul class="list"><li><b>Chats, to Claude</b>Your message, your name, and the device states or readings the assistant looks up.</li><li><b>Coordinates, to Open-Meteo</b>A location, in return for the weather.</li><li><b>Fonts and icons</b>Your browser loads these from public CDNs.</li><li><b>Only if you connect them</b>Spotify, and the calendar link you provide.</li></ul></div>
+<div><h2>What stays home</h2><ul class="list"><li><b>The dashboard</b>Served from the Pi, to your home network and to phones you approve.</li><li><b>Your keys</b>You paste them in Settings once, and they stay on the Pi. They are never sent back to a browser.</li><li><b>Tapped controls</b>A tap goes from the Pi to Home Assistant. No AI involved.</li><li><b>Accounts</b>There are none to create with us, because there is no HomeMade Pi cloud. Access away from home uses a free Tailscale account.</li></ul></div>
+<div><h2>What goes out</h2><ul class="list"><li><b>Chats, to Claude</b>Your message, your name, and the device states or readings the assistant looks up.</li><li><b>Coordinates, to Open-Meteo</b>Your town, in return for the weather.</li><li><b>A font, from Google</b>Your browser loads the lettering from there.</li><li><b>Only if you turn them on</b>Phone alerts, encrypted and delivered by your phone’s own service.</li><li><b>Only if you connect them</b>Spotify, and the calendar link you provide.</li><li><b>Away from home</b>Traffic passes through Tailscale, encrypted between your phone and your Pi.</li></ul></div>
 </div></section>
 
 <section class="band bg" id="status"><div class="in"><div class="head"><h2>Where the build is</h2><p>This is a young project. Here is what you can use now and what comes next.</p></div>
-<div class="two"><div class="live"><h3>Works today</h3><ul class="list"><li><b>Device control</b>Through Home Assistant, with live states.</li><li><b>AI assistant</b>Eight tools: find devices, switch them, lights, climate, humidifiers, scenes, sensors and weather.</li><li><b>Your own overview</b>Show or hide tiles, saved per browser.</li><li><b>Phone to wall tablet</b>A tab bar on small screens, a sidebar on big ones.</li></ul></div>
-<div class="bench"><h3>On the bench</h3><ul class="list"><li><b>Login</b>Written, but not merged into this version yet. Until it is, run HomeMade Pi only on a network you trust.</li><li><b>Floor plan and routines</b>Tap rooms on a map, and build automations by time, device or sunset.</li><li><b>Overview tiles</b>Weather, Pi health and Pi-hole ad blocking. Fixes are written and waiting to be merged.</li><li><b>Music, planner and network</b>Spotify, calendar, shared lists and uptime checks.</li></ul></div></div></div></section>
+<div class="two"><div class="live"><h3>Works today</h3><ul class="list"><li><b>Device control</b>Through Home Assistant, with live states.</li><li><b>AI assistant</b>Finds devices, switches them, sets lights, climate and humidifiers, runs scenes, and asks before anything risky.</li><li><b>Your own overview</b>Show, hide and reorder tiles: what needs attention, devices, weather, ad blocking and more.</li><li><b>Floor plan and routines</b>Rooms laid out like your home, and automations by time, device or sunset.</li><li><b>Music, planner and network</b>Spotify, calendar, shared lists and uptime checks.</li><li><b>Sign-in and guest passes</b>A password for you, and a QR code that lets a guest control only the rooms you choose.</li><li><b>Phone to wall tablet</b>A tab bar on small screens, a sidebar on big ones.</li></ul></div>
+<div class="bench"><h3>On the bench</h3><ul class="list"><li><b>One-command install</b>Written, and new. If it stops on your Pi, open an issue with the last few lines.</li><li><b>Away from home</b>A free secure address, for phones you approve. Built, but not yet proven on real phones.</li><li><b>Phone alerts</b>Low water, leaks, doors left open. Also built, and also waiting for real phones.</li></ul></div></div></div></section>
 
-<section class="band blush" id="install"><div class="in two"><div class="head" style="margin:0;align-content:start"><h2>Put it on your Pi</h2><p>You need a Raspberry Pi with Python 3 and a Home Assistant setup. For the assistant, add your own Claude API key; Anthropic bills you for what you use.</p><p>Add <code>HOME_ASSISTANT_URL</code>, <code>HA_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> to <code>.env</code> before the last step. Then open <code>http://your-pi-ip:5000</code> on any screen in the house.</p></div>
-<div><pre id="cmd">git clone -b claude/home-assistant-raspberry-pi-qfSP7 \
-  https://github.com/seanjames0114/homeMadePi
+<section class="band blush" id="install"><div class="in two"><div class="head" style="margin:0;align-content:start"><h2>Put it on your Pi</h2><p>You need a Raspberry Pi with the 64-bit version of Raspberry Pi OS. One command installs the dashboard and Home Assistant.</p><p>Then open <code>http://your-pi-ip:5000</code> on any screen in the house and connect everything in <b>Settings</b>. For the assistant, add your own Claude API key; Anthropic bills you for what you use.</p></div>
+<div><pre id="cmd">sudo apt install -y git
+git clone https://github.com/seanjames0114/homeMadePi.git
 cd homeMadePi
-python3 -m venv .venv
-source .venv/bin/activate
-bash setup.sh
-nano .env
-python3 app.py</pre><button id="copy" class="btn">Copy commands</button></div></div></section>
+bash setup.sh</pre><button id="copy" class="btn">Copy commands</button></div></div></section>
 
 <section class="band red"><div class="in end"><h2>Rather have one ready for the wall?</h2><p style="font-size:19px">We’re finding out who would want a HomeMade Pi that arrives set up. If that’s you, open an issue on GitHub and say what’s in your house.</p><a class="btn" href="https://github.com/seanjames0114/homeMadePi/issues/new?title=I%20want%20one%20on%20my%20wall">Tell us you want one</a></div></section>
 </main>
@@ -134,14 +130,14 @@ $$('.room').forEach(g=>{const t=()=>{const on=g.getAttribute('aria-pressed')!=='
 ask(0);
 // Architecture
 const Z=[['Your screens',[['screen','Any browser','Phone, tablet or laptop. Plain HTML, CSS and JavaScript.']]],
-['Raspberry Pi',[['flask','HomeMade Pi','A Python and Flask server that serves the page and its API.'],['files','Local files','Settings in .env, lists in JSON.']]],
+['Raspberry Pi',[['flask','HomeMade Pi','A Python and Flask server that serves the page and its API.'],['files','Local files','Settings, lists and routines.']]],
 ['Your home',[['ha','Home Assistant','On the same Pi or another machine.'],['things','Devices','Lights, climate, locks, sensors.']]],
 ['Internet',[['claude','Claude','Understands requests and picks tools.'],['meteo','Open-Meteo','Current weather.']]]];
 $('#map').insertAdjacentHTML('beforeend',Z.map(z=>`<div class="zone"><h3>${z[0]}</h3>${z[1].map(n=>`<div class="node" id="n-${n[0]}"><b>${n[1]}</b>${n[2]}</div>`).join('')}</div>`).join(''));
 const E=[['screen','flask'],['flask','files'],['flask','ha'],['ha','things'],['flask','claude'],['flask','meteo']];
-const T=[['“Movie night please”',['screen','flask','claude','ha','things'],['Your browser sends the message to the Pi.','The Pi passes it to Claude with a list of eight tools it may use.','Claude picks the tools. The Pi runs them against Home Assistant and returns the results.','That repeats until the job is done, up to ten rounds, then the reply appears in the chat.']],
+const T=[['“Movie night please”',['screen','flask','claude','ha','things'],['Your browser sends the message to the Pi.','The Pi passes it to Claude with a list of nine tools it may use.','Claude picks the tools. The Pi runs them against Home Assistant and returns the results.','That repeats until the job is done, up to ten rounds, then the reply appears in the chat.']],
 ['Tap a light',['screen','flask','ha','things'],['Your browser tells the Pi which light to switch.','The Pi adds its token and calls Home Assistant.','Home Assistant switches the light, and the page refreshes its state.']],
-['Morning briefing',['screen','flask','claude','ha','things','meteo'],['Opening the assistant asks for a briefing.','Claude requests the weather and your sensor readings.','The Pi fetches both, from Open-Meteo and Home Assistant.','Claude turns them into a few short bullets.']]];
+['Daily briefing',['screen','flask','ha','things','meteo'],['Opening the assistant asks the Pi for the weather and your device states.','The Pi fetches both, from Open-Meteo and Home Assistant.','Your browser turns them into a few short bullets. No AI involved.']]];
 let cur=0;
 const draw=()=>{const m=$('#map').getBoundingClientRect(),hot=T[cur][1],box=k=>{const r=$('#n-'+k).getBoundingClientRect();return{l:r.left-m.left,r:r.right-m.left,t:r.top-m.top,b:r.bottom-m.top,x:r.left-m.left+r.width/2,y:r.top-m.top+r.height/2}};
 $('#map svg').innerHTML=E.map(([a,b])=>{const p=box(a),q=box(b),h=hot.includes(a)&&hot.includes(b)?'hot':'';let d;

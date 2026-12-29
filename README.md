@@ -1,6 +1,6 @@
 # HomeMade Pi
 
-The smart home your family can use without asking you. It runs on a Raspberry Pi, opens in any browser on your Wi-Fi, and uses Home Assistant underneath.
+The smart home your family can use without asking you. It runs on a Raspberry Pi, opens in any browser at home or away, and uses Home Assistant underneath.
 
 ---
 
@@ -9,7 +9,8 @@ The smart home your family can use without asking you. It runs on a Raspberry Pi
 - 🔔 **Needs attention** — the home screen shows problems and what to do about them ("Low water · Refill the tank"), not a wall of readings
 - ↩️ **What happened** — who or what changed a device, with one-tap undo
 - 📲 **Phone alerts** — low water, a dead battery, a door left open or a device that dropped off, without opening the dashboard
-- 🌍 **Away from home** — a private, secure address for your own devices; nothing is opened to the internet
+- 🌍 **Away from home** — a free `https://` address that only phones you approve can use; no app, no router changes
+- ⚙️ **Settings page** — connect everything by pasting it in the browser; no files to edit
 - 🏡 **Home, Away and Night** — one tap sets the whole house
 - 💡 **Routines that suggest themselves** — it notices what you do at the same time most days and offers to do it for you
 - 🖼️ **Wall screen** — an always-on view for a tablet, at `/wall`
@@ -19,7 +20,7 @@ The smart home your family can use without asking you. It runs on a Raspberry Pi
 - 🤖 **AI assistant** — chat to control your home ("dim the bedroom lights", "what's the temperature?"), powered by Claude Haiku
 - 🗺️ **Floor plan** — every room in Home Assistant with its devices; drag the rooms to match your real home
 - ⚡ **Routines builder** — create "When / Then" automations (time, sunrise/sunset, device state → action) without opening Home Assistant
-- 🌤️ **Weather** — current conditions, temperature, humidity, wind — no account needed
+- 🌤️ **Weather** — current conditions, temperature, humidity, wind for your town — no account needed
 - 🛡️ **Ad blocker** — Pi-hole stats and on/off toggle
 - 🎵 **Music** — Spotify playback control
 - 📅 **Planner** — calendar events from Google, iCloud, Outlook or any iCal feed
@@ -34,6 +35,7 @@ The smart home your family can use without asking you. It runs on a Raspberry Pi
 ```mermaid
 graph TD
     Browser["📱 Browser / iPad / iPhone"] -->|"HTTP on LAN"| Flask["🖥️ Flask Server\n(Raspberry Pi :5000)"]
+    Phone["📱 Approved phone, away from home"] -->|"HTTPS, Tailscale Funnel"| Flask
     Flask -->|"REST API + Token"| HA["🏠 Home Assistant\n(:8123)"]
     Flask -->|"Tool calls"| Claude["🤖 Claude AI\n(Anthropic API)"]
     Flask -->|"Weather"| OpenMeteo["🌤️ Open-Meteo\n(free, no key)"]
@@ -163,11 +165,13 @@ Home Assistant is the bridge between HomeMade Pi and your smart devices. You nee
 
 ### 1. Install Home Assistant
 
-**Option A — Dedicated Raspberry Pi (recommended)**  
-Run HA OS on its own Pi. This is the most reliable setup.  
+**If you ran `setup.sh`, it's already installed. Skip to step 2.** Otherwise, choose one:
+
+**Option A — Dedicated Raspberry Pi**  
+Run HA OS on its own Pi, separate from the dashboard.  
 → [home-assistant.io/installation/raspberrypi](https://www.home-assistant.io/installation/raspberrypi)
 
-**Option B — Docker on the same Pi**  
+**Option B — Docker on the same Pi (what `setup.sh` does)**  
 Run HA alongside HomeMade Pi on one machine. This needs 64-bit Raspberry Pi OS; a Pi with 4 GB of RAM is comfortable.
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
@@ -440,10 +444,10 @@ homeMadePi/
 │       ├── css/                # main.css loads base/, layout/, components/, pages/
 │       └── js/                 # main.js starts core/ and features/
 ├── setup.sh                    # Installs everything on a Pi
-├── deploy/                     # Home Assistant restart script and its installer
+├── deploy/                     # Pi scripts: Home Assistant restarts, access away from home
 ├── tests/
 ├── docs/                       # Marketing site (GitHub Pages)
-└── data/                       # Saved while running: lists, Spotify token, insights.db
+└── data/                       # Saved while running: lists, routines, approved phones, insights.db
 ```
 
 A request goes from a **route** (checks the input) to a **service** (does the work). Services don't handle web requests, and routes don't call outside services themselves.
@@ -464,10 +468,12 @@ The tests use fake services, so they never touch your devices, `.env` or saved d
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/` | The dashboard (login required) |
-| `GET / POST` | `/login` | Sign in |
+| `GET` | `/wall` | The wall screen |
+| `GET / POST` | `/approve` | Approve a phone with a code made at home |
+| `GET / POST` | `/login` | Sign in, or choose a password on the first visit |
 | `POST` | `/logout` | Sign out |
 | `GET` | `/api/system` | CPU, memory, disk, temperature and network totals |
-| `GET` | `/api/weather?lat=&lon=` | Weather from Open-Meteo |
+| `GET` | `/api/weather?lat=&lon=` | Weather from Open-Meteo, for your town unless a place is given |
 | `GET` | `/api/ha/states` | Home Assistant devices |
 | `POST` | `/api/ha/service` | Call any Home Assistant service |
 | `GET` | `/api/ha/status` | Home Assistant and container status (admin only) |
@@ -478,22 +484,41 @@ The tests use fake services, so they never touch your devices, `.env` or saved d
 | `DELETE` | `/api/passes/<id>` | End a guest pass (admin only) |
 | `GET` | `/pass/<token>` | Sign in with a guest pass |
 | `GET / POST` | `/api/setup/home-assistant` | Find or connect Home Assistant (admin only) |
+| `GET` | `/api/setup/settings` | What is set up, without any secrets (admin only) |
+| `PUT / DELETE` | `/api/setup/settings/<group>` | Check and save, or remove, one group of settings (admin only) |
+| `POST` | `/api/setup/password` | Change the password and sign out other devices (admin only) |
+| `GET` | `/api/setup/remote-access` | Whether access away from home is ready, and its address (admin only) |
+| `GET` | `/api/devices` | Approved phones (admin only) |
+| `POST` | `/api/devices/code` | Make an approval code (admin only, at home only) |
+| `DELETE` | `/api/devices/<device_id>` | Remove an approved phone (admin only) |
+| `GET / PUT` | `/api/alerts` | What to alert about (admin only) |
+| `POST` | `/api/alerts/devices` | Turn on alerts for a phone (admin only) |
+| `DELETE` | `/api/alerts/devices/<device_id>` | Turn them off (admin only) |
+| `POST` | `/api/alerts/devices/<device_id>/test` | Send a test alert (admin only) |
+| `GET` | `/sw.js` | Shows alerts on the phone |
+| `GET` | `/api/home/modes` | Home, Away and Night |
+| `PUT` | `/api/home/modes/<mode>` | Change what a mode does (admin only) |
+| `POST` | `/api/home/modes/<mode>/use` | Switch to a mode (admin only) |
+| `GET / PUT` | `/api/home/floor-plan` | Read or save where the rooms are |
+| `GET` | `/api/home/suggestions` | Suggested routines (admin only) |
+| `POST` | `/api/home/suggestions/dismiss` | Hide a suggestion (admin only) |
 | `POST` | `/api/chat/confirm/<id>` | Run an action the assistant asked about |
 | `GET` | `/api/ha/automations` | List automations |
+| `GET` | `/api/ha/automations/<automation_id>` | One automation, for editing |
 | `POST` | `/api/ha/automations/create` | Create an automation |
 | `POST` | `/api/ha/automations/toggle` | Turn an automation on or off |
 | `POST` | `/api/ha/automations/delete` | Delete an automation |
 | `POST` | `/api/chat` | Send a message to the AI assistant |
 | `DELETE` | `/api/chat/<chat_id>` | Forget a conversation |
 | `GET` | `/api/spotify/auth` | Start Spotify sign-in (admin only) |
-| `GET` | `/api/spotify/callback` | Finish Spotify sign-in (admin only) |
+| `GET` | `/api/spotify/callback` | Finish Spotify sign-in. Works once, for the browser that started it |
 | `GET` | `/api/spotify/current` | What is playing |
 | `POST` | `/api/spotify/control` | Play, pause, skip, volume, shuffle, repeat |
 | `GET` | `/api/pihole/status` | Ad blocker statistics |
 | `POST` | `/api/pihole/toggle` | Turn ad blocking on or off |
 | `GET` | `/api/lights/hue` | Hue lights |
 | `PUT` | `/api/lights/hue/<light_id>` | Switch or dim a Hue light |
-| `POST` | `/api/lights/hue/register` | Get a Hue username (press the bridge button first) |
+| `POST` | `/api/lights/hue/register` | Pair with the Hue bridge (press its button first) |
 | `GET` | `/api/plugs` | Find Kasa plugs |
 | `POST` | `/api/plugs/<ip>/toggle` | Switch a Kasa plug |
 | `GET` | `/api/calendar` | Calendar events for the next two weeks |
@@ -545,11 +570,10 @@ Available tools: get_devices · control_device · set_light ·
 | `Address already in use` | Another process has port 5000. Run: `fuser -k 5000/tcp` then restart |
 | HA devices not loading | Check the address and token in **Settings → Home Assistant**. Test: `curl -H "Authorization: Bearer YOUR_TOKEN" http://YOUR-HA-IP:8123/api/` |
 | AI chat says "not configured" | Add a key in **Settings → AI assistant** |
-| Icons show as empty squares | Font Awesome loads from a CDN — your Pi needs internet access |
 | Can't reach dashboard from phone | At home, use the Pi's address (`hostname -I`) on the same Wi-Fi. Away from home, use the `https://` address on **Phone & Alerts** |
 | Phone says it isn't approved | At home, open **Phone & Alerts → Approve a phone** |
 | Spotify auth fails | The Redirect URI in your Spotify app must exactly match the address in **Settings → Spotify** |
-| Pi-hole stats not loading | Check the address and password in **Settings → Pi-hole**. Test: `curl http://YOUR-PIHOLE/api/stats` |
+| Pi-hole stats not loading | Check the address and password in **Settings → Pi-hole** |
 
 ---
 
